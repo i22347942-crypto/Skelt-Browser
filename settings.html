@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Настройки — Skeld Browser</title>
+  <link rel="icon" type="image/png" href="build/icon.png">
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #161a24;
+      --line: #272d3d;
+      --text: #e8ecf6;
+      --muted: #929bb2;
+      --accent: #7c6cff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      font-size: 13px;
+      user-select: none;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .wrap { display: flex; width: 100%; height: 100%; min-height: 0; }
+    .nav { width: 250px; flex-shrink: 0; padding: 22px 12px; background: #12151e; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+    .nav h1 { margin: 0 0 18px 10px; font-size: 13px; letter-spacing: 2px; }
+    .nav button { padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: left; }
+    .nav button:hover, .nav button.active { background: rgba(124, 108, 255, .2); color: #fff; }
+    .main { flex: 1; min-width: 0; overflow: auto; padding: 28px 38px; }
+    .section { display: none; max-width: 700px; }
+    .section.active { display: block; }
+    .section h2 { margin: 0 0 6px; font-size: 18px; }
+    .desc { margin: 0 0 22px; color: var(--muted); }
+    .card { padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-bottom: 16px; }
+    .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .row:first-child { padding-top: 0; }
+    .row:last-child { padding-bottom: 0; border-bottom: 0; }
+    .row b { font-weight: 600; }
+    .hint { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    select, input[type=text] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #10131c; min-width: 220px; outline: none; }
+    .swatches { display: flex; gap: 9px; }
+    .swatch { width: 38px; height: 38px; border: 2px solid transparent; border-radius: 10px; }
+    .swatch.active { border-color: #fff; }
+    .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle span { position: absolute; inset: 0; border-radius: 999px; background: #2c3346; cursor: pointer; transition: .18s; }
+    .toggle span::before { content: ''; position: absolute; left: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%; background: #9aa3be; transition: .18s; }
+    .toggle input:checked + span { background: rgba(124, 108, 255, .45); }
+    .toggle input:checked + span::before { transform: translateX(20px); background: #fff; }
+    .btn { padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }
+    .btn:hover { border-color: rgba(255, 255, 255, .3); }
+    .btn.danger { border-color: rgba(255, 100, 112, .45); color: #ff9aa3; background: rgba(255, 100, 112, .08); }
+    .mono { font-family: Consolas, 'Courier New', monospace; font-size: 12px; word-break: break-all; }
+    .stat { margin-top: 8px; color: var(--muted); }
+    .stat strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <h1>SKELD / SETTINGS</h1>
+      <button class="active" data-sec="general">Основные и поиск</button>
+      <button data-sec="homepage">Главная страница</button>
+      <button data-sec="appearance">Внешний вид</button>
+      <button data-sec="privacy">Приватность и данные</button>
+      <button data-sec="downloads">Загрузки</button>
+      <button data-sec="about">О браузере</button>
+    </nav>
+
+    <main class="main">
+      <section class="section active" id="sec-general">
+        <h2>Основные и поиск</h2>
+        <p class="desc">Поиск по умолчанию, запуск и домашняя страница.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Поисковая система</b><div class="hint">Яндекс, Google, DuckDuckGo или YouTube</div></div>
+            <div><select id="setSearchEngine"><option value="yandex">Яндекс</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube Поиск</option></select></div>
+          </div>
+          <div class="row">
+            <div><b>При запуске браузера</b><div class="hint">Открывать стартовую страницу</div></div>
+            <div><select id="setStartup"><option value="newtab">Стартовая страница Skeld</option><option value="restore">Восстанавливать вкладки</option></select></div>
+          </div>
+          <div class="row">
+            <div><b>Домашняя страница</b><div class="hint">Адрес для кнопки «Домой»</div></div>
+            <div><input type="text" id="setHomeUrl" placeholder="skeld://newtab"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-homepage">
+        <h2>Главная страница</h2>
+        <p class="desc">Что показывать на skeld://newtab — изменения применяются сразу.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Поиск на главной</b><div class="hint">Один выбор с адресной строкой</div></div>
+            <div><select id="setHomeEngine"><option value="yandex">Яндекс</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube Поиск</option></select></div>
+          </div>
+          <div class="row">
+            <div><b>Часы</b><div class="hint">Время и дата внизу слева</div></div>
+            <label class="toggle"><input type="checkbox" id="setShowClock" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Звёздный фон</b><div class="hint">Тот же переключатель, что в «Внешний вид»</div></div>
+            <label class="toggle"><input type="checkbox" id="setHomeStars" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Быстрые закладки</b><div class="hint">Плитки сайтов под поиском</div></div>
+            <label class="toggle"><input type="checkbox" id="setShowTiles" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Новогодний счётчик</b><div class="hint">Панель «До Нового года» внизу справа</div></div>
+            <label class="toggle"><input type="checkbox" id="setShowNewYear" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Ссылки на главной</b><div class="hint">Крестиком удаляется любая плитка, включая встроенную</div></div>
+            <div class="row-actions">
+              <button class="btn" id="openNewtabSettings">Открыть главную</button>
+              <button class="btn" id="resetHomeTiles">Вернуть стандартные</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-appearance">
+        <h2>Внешний вид</h2>
+        <p class="desc">Акцент, анимации и боковая панель.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Акцентный цвет</b><div class="hint">Применяется ко всему браузеру</div></div>
+            <div class="swatches" id="accentGrid">
+              <button class="swatch" data-accent="indigo" style="background:#7c6cff" title="Фиолетовый"></button>
+              <button class="swatch" data-accent="cyan" style="background:#4aa8ff" title="Голубой"></button>
+              <button class="swatch" data-accent="red" style="background:#ff6470" title="Красный"></button>
+              <button class="swatch" data-accent="green" style="background:#5ce6a8" title="Зелёный"></button>
+            </div>
+          </div>
+          <div class="row">
+            <div><b>Анимация космоса</b><div class="hint">Звёзды на стартовой странице</div></div>
+            <label class="toggle"><input type="checkbox" id="setSpaceAnim" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Боковая панель</b><div class="hint">Закладки и заметки слева</div></div>
+            <label class="toggle"><input type="checkbox" id="setSidebar" checked><span></span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-privacy">
+        <h2>Приватность и данные</h2>
+        <p class="desc">Реклама и локальные данные.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Блокировка рекламы</b><div class="hint">Заблокировано запросов: <span id="blockedCount">0</span></div></div>
+            <label class="toggle"><input type="checkbox" id="setAdblock" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Очистить данные</b><div class="hint">Кэш, cookies и локальные хранилища сайтов</div></div>
+            <button class="btn danger" id="clearData">Очистить кэш и cookies</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-downloads">
+        <h2>Загрузки</h2>
+        <div class="card">
+          <div class="row">
+            <div><b>Папка загрузок</b><div class="hint mono" id="downloadsPath"></div></div>
+            <button class="btn" id="changeDownloads">Изменить папку</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-about">
+        <h2>О Skeld Browser</h2>
+        <div class="card">
+          <div class="stat"><strong>Браузер:</strong> <span id="aboutApp">Skeld Browser</span></div>
+          <div class="stat"><strong>Chromium:</strong> <span id="aboutChrome"></span></div>
+          <div class="stat"><strong>Electron:</strong> <span id="aboutElectron"></span></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="settings.js"></script>
+</body>
+</html>

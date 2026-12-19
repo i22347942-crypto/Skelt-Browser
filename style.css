@@ -1,0 +1,281 @@
+:root {
+  --bg: #0f1117;
+  --bg-deep: #0a0c12;
+  --panel: #161a24;
+  --panel-2: #1c2130;
+  --line: #272d3d;
+  --text: #e8ecf6;
+  --muted: #929bb2;
+  --accent: #7c6cff;
+  --accent-2: #4aa8ff;
+  --danger: #ff6470;
+  --ok: #5ce6a8;
+  --fast: .16s cubic-bezier(.4, 0, .2, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+  font-size: 13px;
+  user-select: none;
+}
+
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 480px at 82% -12%, rgba(124, 108, 255, .16), transparent 62%),
+    radial-gradient(700px 420px at -8% 108%, rgba(74, 168, 255, .10), transparent 60%),
+    var(--bg);
+  animation: fade .3s ease;
+}
+
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+@keyframes blink { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+/* ── Верхняя панель вкладок: зафиксирована сверху ─────────────────────── */
+.titlebar {
+  flex-shrink: 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 12px;
+  background: #141821;
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  z-index: 30;
+}
+
+.brand { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #d5d9ff; flex-shrink: 0; }
+.brand img { width: 19px; height: 19px; border-radius: 5px; }
+
+.tabs-strip { display: flex; align-items: center; gap: 4px; min-width: 0; -webkit-app-region: no-drag; }
+.tabs-list { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs-list::-webkit-scrollbar { display: none; }
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  min-width: 118px;
+  max-width: 230px;
+  padding: 0 9px;
+  border-radius: 9px 9px 4px 4px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+  animation: pop .18s ease;
+  transition: background var(--fast), color var(--fast), border-color var(--fast);
+}
+.tab:hover { background: rgba(255, 255, 255, .08); color: var(--text); }
+.tab.active { background: #1d2231; border-color: var(--line); color: var(--text); }
+.tab.active::before { content: ''; position: absolute; }
+.tab.loading .tab-icon { animation: blink 1s ease-in-out infinite; }
+.tab-icon { flex-shrink: 0; font-size: 11px; color: #a7a6ff; }
+.tab-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.tab-close { width: 17px; height: 17px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); line-height: 1; }
+.tab-close:hover { background: rgba(255, 100, 112, .2); color: var(--danger); }
+
+.tab-add { width: 28px; height: 28px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .03); color: var(--muted); font-size: 17px; line-height: 1; transition: background var(--fast), color var(--fast), transform var(--fast); }
+.tab-add:hover { background: rgba(124, 108, 255, .22); color: #fff; transform: rotate(90deg); }
+.drag-region { flex: 1; min-width: 24px; height: 100%; }
+
+.window-controls { display: flex; gap: 2px; -webkit-app-region: no-drag; }
+.win-btn { width: 34px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; transition: background var(--fast), color var(--fast); }
+.win-btn:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.win-btn.close:hover { background: #d94555; color: #fff; }
+
+/* ── Рабочая область ───────────────────────────────────────────────────── */
+.workspace { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative; }
+
+.sidebar {
+  flex-shrink: 0;
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  background: #11141d;
+  border-right: 1px solid var(--line);
+  z-index: 20;
+  transition: width var(--fast), opacity var(--fast);
+}
+.sidebar.hidden { width: 0; opacity: 0; pointer-events: none; overflow: hidden; border: 0; }
+.side-top, .side-bottom { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.side-btn { width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 18px; transition: background var(--fast), color var(--fast); }
+.side-btn:hover, .side-btn.active { background: rgba(124, 108, 255, .18); color: #e4e0ff; }
+
+.side-panel {
+  position: absolute;
+  left: 56px;
+  top: 0;
+  bottom: 0;
+  width: 310px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(17, 20, 29, .98);
+  border-right: 1px solid var(--line);
+  box-shadow: 16px 0 36px rgba(0, 0, 0, .4);
+  z-index: 19;
+  animation: pop .2s ease;
+  transition: transform .2s ease, opacity var(--fast);
+}
+.side-panel.hidden { transform: translateX(-110%); opacity: 0; pointer-events: none; }
+.panel-head { display: flex; align-items: center; gap: 2px; padding: 10px; border-bottom: 1px solid var(--line); }
+.panel-tab { padding: 7px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; }
+.panel-tab.active, .panel-tab:hover { background: rgba(124, 108, 255, .2); color: #fff; }
+.panel-close { margin-left: auto; border: 0; background: transparent; color: var(--muted); }
+.panel-close:hover { color: var(--danger); }
+.panel-body { flex: 1; min-height: 0; padding: 12px; overflow: auto; }
+.panel-view { display: none; flex-direction: column; gap: 9px; }
+.panel-view.active { display: flex; }
+#notesArea { width: 100%; min-height: 230px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--text); outline: none; resize: vertical; user-select: text; }
+#notesArea:focus { border-color: var(--accent); }
+.primary { padding: 9px 11px; border: 1px solid rgba(124, 108, 255, .5); border-radius: 8px; background: rgba(124, 108, 255, .2); color: #e9e6ff; }
+.primary:hover { background: rgba(124, 108, 255, .35); }
+.ghost { align-self: flex-start; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); }
+.ghost:hover { color: var(--danger); border-color: rgba(255, 100, 112, .4); }
+.hint { color: var(--muted); font-size: 11px; }
+.list { display: flex; flex-direction: column; gap: 6px; }
+.item { display: flex; align-items: center; gap: 7px; padding: 9px 10px; border: 1px solid rgba(255, 255, 255, .06); border-radius: 8px; background: rgba(255, 255, 255, .035); cursor: pointer; }
+.item:hover { background: rgba(124, 108, 255, .12); }
+.item-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-url { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 10px; }
+.item-del { border: 0; background: transparent; color: var(--muted); }
+.item-del:hover { color: var(--danger); }
+
+/* ── Панель навигации: зафиксирована сверху, не сжимается ─────────────── */
+.main-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+
+.nav-bar {
+  flex-shrink: 0;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 12px;
+  background: #121620;
+  border-bottom: 1px solid var(--line);
+  z-index: 18;
+}
+.nav-group { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.nav-group.right { margin-left: auto; }
+.nav-btn { width: 34px; height: 34px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 16px; transition: background var(--fast), color var(--fast); }
+.nav-btn:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+
+.address-wrap { position: relative; flex: 1; min-width: 0; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); transition: border-color var(--fast), box-shadow var(--fast); }
+.address-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 108, 255, .14); }
+.secure-dot { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.address-bar { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 13px; user-select: text; }
+.address-bar::placeholder { color: #757e95; }
+.addr-btn { width: 25px; height: 25px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 16px; }
+.addr-btn:hover, .addr-btn.on { color: #ffd166; }
+
+.suggestions { position: absolute; top: calc(100% + 7px); left: 0; right: 0; max-height: 310px; overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 11px; background: #1a1f2c; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); z-index: 60; animation: pop .14s ease; }
+.suggestions.hidden { display: none; }
+.sug-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 7px; cursor: pointer; }
+.sug-item:hover, .sug-item.sel { background: rgba(124, 108, 255, .2); }
+.sug-icon { color: var(--accent-2); }
+.sug-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sug-kind { color: var(--muted); font-size: 10px; }
+.sug-del { width: 20px; height: 20px; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; }
+.sug-del:hover { background: rgba(255, 100, 112, .18); color: #ff9aa3; }
+
+.menu-popover { position: absolute; top: 49px; right: 12px; width: 224px; padding: 6px; border: 1px solid var(--line); border-radius: 11px; background: #1a1f2c; box-shadow: 0 20px 44px rgba(0, 0, 0, .5); z-index: 70; animation: pop .14s ease; }
+.menu-popover.hidden { display: none; }
+.menu-popover button { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text); text-align: left; }
+.menu-popover button:hover { background: rgba(124, 108, 255, .18); }
+.menu-note { padding: 8px 10px 4px; border-top: 1px solid var(--line); margin-top: 4px; color: var(--muted); font-size: 10px; }
+
+/* ── Контейнер вкладок занимает ВСЁ оставшееся место до низа ──────────── */
+#views,
+#webview-container,
+.views,
+.browser-view {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+
+/* Стартовая страница и звёзды не перекрывают обычные сайты. */
+html.skeld-site-active #startPage,
+html.skeld-site-active .start-page,
+html.skeld-site-active #starfield,
+html.skeld-site-active .starfield,
+html.skeld-site-active canvas#starCanvas { display: none !important; }
+
+/* ── Webview растянут на 100% контейнера, без обрезки ─────────────────── */
+.webview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  border: none;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.webview:not(.active) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+.webview.active { visibility: visible; pointer-events: auto; z-index: 1; }
+
+.webview.fullscreen {
+  position: fixed !important;
+  inset: 0;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border: none !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 9999 !important;
+}
+.app-shell.fs-mode .titlebar,
+.app-shell.fs-mode .sidebar,
+.app-shell.fs-mode .side-panel,
+.app-shell.fs-mode .nav-bar,
+.app-shell.fs-mode .statusbar,
+.app-shell.fs-mode .menu-popover { display: none !important; }
+.app-shell.fs-mode .views { position: fixed; inset: 0; z-index: 9000; }
+
+.statusbar { flex-shrink: 0; height: 26px; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: #0d1017; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; z-index: 18; }
+.pill { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 7px var(--ok); }
+.spacer { flex: 1; }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #2b3244; border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }

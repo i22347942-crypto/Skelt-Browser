@@ -1,0 +1,58 @@
+{
+  "name": "skeld-browser",
+  "version": "2.0.0",
+  "description": "Skeld Browser — быстрый десктопный браузер с тёмным UI в стиле Arc / Opera GX",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "keywords": [
+    "electron",
+    "browser",
+    "skeld",
+    "dark-ui"
+  ],
+  "author": "Sunny",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.3.1",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {},
+  "build": {
+    "appId": "com.sunny.skeldbrowser",
+    "productName": "Skeld Browser",
+    "files": [
+      "**/*",
+      "!dist/**",
+      "!node_modules/.cache/**",
+      "build/icon.png",
+      "build/icon.ico",
+      "build/uninstallerIcon.ico",
+      "build/installer.nsh"
+    ],
+    "win": {
+      "icon": "build/uninstallerIcon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "artifactName": "Skeld Browser Setup.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Skeld Browser",
+      "include": "build/installer.nsh",
+      "installerIcon": "build/uninstallerIcon.ico",
+      "uninstallerIcon": "build/uninstallerIcon.ico"
+    },
+    "portable": {
+      "artifactName": "Skeld Browser Portable.exe"
+    }
+  }
+}

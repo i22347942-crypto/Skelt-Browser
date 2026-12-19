@@ -1,0 +1,25 @@
+# Зависимости
+node_modules/
+
+# Сборка
+dist/
+out/
+release/
+
+# Логи и бинарники
+*.log
+*.blockmap
+
+# Сторонние/вспомогательные подпроекты (не часть браузера)
+ad-video/
+skeld-studio/
+skeld_scripts/
+
+# Системный мусор
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Локальные файлы среды
+.env
+.env.local

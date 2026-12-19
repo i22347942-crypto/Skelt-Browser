@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>www.д-мастер.лес — Ломастер</title>
+  <style>
+    :root {
+      --ink: #25361f;
+      --paper: #f4ebd4;
+      --green: #5f8f42;
+      --deep: #355c2b;
+      --gold: #e8b93b;
+      --line: #2a3f22;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      color: var(--ink);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      font-size: 14px;
+    }
+
+    body {
+      padding: 20px 18px 34px;
+      overflow: auto;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(150, 190, 110, .5) 0, transparent 46%),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, .045) 0 2px, transparent 2px 7px),
+        #3b5e2c;
+    }
+
+    .hidden { display: none !important; }
+
+    .site {
+      max-width: 1000px;
+      margin: 0 auto;
+      border: 4px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, .5), inset 0 0 0 3px #fff8e6;
+      overflow: hidden;
+    }
+
+    .signboard {
+      padding: 14px 24px 16px;
+      text-align: center;
+      color: #fff7e2;
+      background: linear-gradient(#7cae5b, #4f7c39);
+      border-bottom: 4px solid var(--line);
+      text-shadow: 1px 1px 0 rgba(0, 0, 0, .35);
+    }
+
+    .site-url {
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 12px;
+      letter-spacing: 1px;
+      opacity: .9;
+    }
+
+    .signboard h1 { margin: 3px 0 5px; font-size: 28px; letter-spacing: 4px; }
+    .signboard p { margin: 0; font-size: 12px; opacity: .92; }
+    .view { padding: 22px 26px 28px; }
+    .stage { display: flex; flex-direction: column; align-items: center; }
+
+    /* Ретро-рамка карточки */
+    .frame {
+      position: relative;
+      padding: 12px;
+      border: 6px ridge #8c6234;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #d9b877, #a97b42 45%, #e3c88f);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 0 3px #f6e3b5;
+    }
+
+    .frame-inner {
+      padding: 6px;
+      border: 3px solid #3f5c31;
+      border-radius: 6px;
+      background: #fff8e6;
+    }
+
+    #masterImage {
+      display: block;
+      width: auto;
+      max-width: min(560px, 78vw);
+      height: auto;
+      max-height: 46vh;
+      border-radius: 3px;
+      image-rendering: auto;
+    }
+
+    .plate {
+      position: absolute;
+      left: 50%;
+      bottom: -16px;
+      transform: translateX(-50%);
+      min-width: 240px;
+      padding: 7px 18px;
+      border: 3px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(#f9e9b6, #e5c474);
+      box-shadow: 2px 3px 0 rgba(42, 63, 34, .35);
+      font-size: 17px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .hint { margin: 26px 0 14px; color: #5d6b46; font-size: 13px; text-align: center; }
+
+    .speech {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: min(660px, 94%);
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      border: 3px solid #6b8f4e;
+      border-radius: 12px;
+      background: #fffdf5;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+    }
+
+    .bear { font-size: 38px; flex-shrink: 0; }
+
+    .bubble {
+      flex: 1;
+      padding: 9px 13px;
+      border: 2px solid #9db97c;
+      border-radius: 10px;
+      background: #f2f8e8;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .bubble b { color: #3f6a2c; }
+
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 4px; }
+
+    .call, .next {
+      min-width: 190px;
+      padding: 12px 20px;
+      border: 3px solid #26431f;
+      border-radius: 9px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #26431f;
+      transition: transform .08s ease, box-shadow .08s ease, filter .12s ease;
+    }
+
+    .call { background: linear-gradient(#79b253, #4d8036); color: #fffbe8; }
+    .next { border-color: #2a3f22; background: linear-gradient(#e8cb7e, #c9a34e); color: #3b3115; box-shadow: 0 4px 0 #6a5421; }
+    .call:hover, .next:hover { filter: brightness(1.08); }
+    .call:active { transform: translateY(4px); box-shadow: 0 0 0 #26431f; }
+    .next:active { transform: translateY(4px); box-shadow: 0 0 0 #6a5421; }
+
+    /* ── Экран отслеживания ─────────────────────────────────────────────── */
+    .track-head { margin-bottom: 14px; }
+    .track-head h2 { margin: 4px 0 3px; font-size: 21px; }
+    .order { font-family: Consolas, 'Courier New', monospace; font-size: 12px; color: #63724c; }
+
+    .back {
+      padding: 7px 12px;
+      border: 2px solid #8fa874;
+      border-radius: 7px;
+      background: #fffaf0;
+      color: #3f5c31;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .back:hover { background: #eef6e4; }
+
+    .map-wrap {
+      border: 4px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #cfe3bd;
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .45);
+    }
+
+    #map { display: block; width: 100%; height: auto; }
+
+    .map-label {
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      fill: #25361f;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, .75);
+      stroke-width: 4px;
+    }
+
+    .house-label { fill: #2b4b1f; font-size: 13px; }
+    #markerIcon { font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif; }
+    #routeSeaFlow, #routeLandFlow { animation: dashMove 1.1s linear infinite; }
+    @keyframes dashMove { to { stroke-dashoffset: -19; } }
+
+    .status-panel {
+      margin-top: 16px;
+      padding: 13px 16px;
+      border: 3px solid #6b8f4e;
+      border-radius: 11px;
+      background: #fffaf0;
+    }
+
+    .status-line { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      border: 2px solid #2a5c1e;
+      border-radius: 50%;
+      background: var(--gold);
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
+
+    .progress {
+      height: 13px;
+      margin: 11px 0 6px;
+      border: 2px solid #2a3f22;
+      border-radius: 8px;
+      background: #d7e2c6;
+      overflow: hidden;
+    }
+
+    #progressFill {
+      width: 0%;
+      height: 100%;
+      background: repeating-linear-gradient(45deg, #7cae5b 0 9px, #5f8f42 9px 18px);
+      transition: width .08s linear;
+    }
+
+    .stage-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 11px;
+      color: #64724e;
+    }
+
+    .finale {
+      margin-top: 16px;
+      padding: 16px;
+      border: 3px solid #3f6a2c;
+      border-radius: 12px;
+      background: #f1f8e7;
+      text-align: center;
+    }
+
+    .arrival { font-size: 16px; font-weight: 700; color: #2f5a24; }
+
+    .found {
+      display: inline-block;
+      margin: 14px 0 4px;
+      padding: 12px 20px;
+      border: 3px dashed var(--gold);
+      border-radius: 10px;
+      background: #fff6d6;
+      box-shadow: 0 0 0 4px rgba(232, 185, 59, .2);
+      font-size: 16px;
+      font-weight: 700;
+      color: #7a5410;
+    }
+
+    .final-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="site">
+    <header class="signboard">
+      <div class="site-url">www.д-мастер.лес</div>
+      <h1>ЛОМАСТЕР</h1>
+      <p>Служба вызова мастеров из м/ф «Весёлые мишки» · лесная связь, без Оничэна</p>
+    </header>
+
+    <!-- Карточка мастера -->
+    <main class="view" id="catalog">
+      <div class="stage">
+        <div class="speech hidden" id="speech">
+          <span class="bear">🐻‍❄️</span>
+          <div class="bubble"><b>Белый медведь:</b> <span id="bearText"></span></div>
+        </div>
+
+        <div class="frame">
+          <div class="frame-inner">
+            <img id="masterImage" src="assets/master-motych.png" alt="Б. Г. Мотыч">
+          </div>
+          <div class="plate" id="masterName">Б. Г. Мотыч</div>
+        </div>
+
+        <p class="hint" id="masterHint">Мастер на все руки. Вызовите его, чтобы услышать мнение медведя.</p>
+
+        <div class="actions">
+          <button class="call" id="callBtn" type="button">ВЫЗВАТЬ</button>
+          <button class="next" id="nextBtn" type="button">Следующий мастер ▶</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Отслеживание заказа Куки -->
+    <main class="view hidden" id="tracking">
+      <div class="track-head">
+        <button class="back" id="backToCatalog" type="button">◀ Вернуться к мастерам</button>
+        <h2>Маршрут мастера: Пингвин Кука</h2>
+        <div class="order">Заказ № 12-ДМ · Антарктида → Домик Медведя</div>
+      </div>
+
+      <div class="map-wrap">
+        <svg id="map" viewBox="0 0 800 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Карта маршрута Пингвина Куки">
+          <!-- Лес -->
+          <rect x="0" y="0" width="800" height="150" fill="#74a455"/>
+          <rect x="0" y="0" width="800" height="150" fill="url(#forestShade)"/>
+          <g id="forestDecor"></g>
+
+          <!-- Берег -->
+          <rect x="0" y="150" width="800" height="16" fill="#c9ab6d"/>
+          <rect x="0" y="150" width="800" height="4" fill="#e5d09b"/>
+
+          <!-- Океан -->
+          <rect x="0" y="166" width="800" height="188" fill="#4a90c2"/>
+          <g id="oceanDecor"></g>
+
+          <!-- Антарктида -->
+          <rect x="0" y="354" width="800" height="106" fill="#e6f5fb"/>
+          <rect x="0" y="354" width="800" height="8" fill="#ffffff"/>
+          <g id="iceDecor"></g>
+
+          <!-- Морской этап -->
+          <path id="routeSeaShadow" d="M 150 410 C 190 360, 250 330, 330 300 C 420 268, 500 235, 585 168"
+                fill="none" stroke="#244d6d" stroke-width="8" stroke-linecap="round" opacity=".35"/>
+          <path id="routeSea" d="M 150 410 C 190 360, 250 330, 330 300 C 420 268, 500 235, 585 168"
+                fill="none" stroke="#fff4c9" stroke-width="4" stroke-dasharray="10 9" stroke-linecap="round"/>
+          <path id="routeSeaFlow" d="M 150 410 C 190 360, 250 330, 330 300 C 420 268, 500 235, 585 168"
+                fill="none" stroke="#ffe07a" stroke-width="2" stroke-dasharray="6 13" stroke-linecap="round" opacity=".85"/>
+          <path id="seaProgress" d="M 150 410 C 190 360, 250 330, 330 300 C 420 268, 500 235, 585 168"
+                fill="none" stroke="#ffd34d" stroke-width="5" stroke-linecap="round"/>
+
+          <!-- Сухопутный этап -->
+          <path id="routeLandShadow" d="M 585 168 C 620 146, 606 120, 648 84"
+                fill="none" stroke="#2c5220" stroke-width="8" stroke-linecap="round" opacity=".35"/>
+          <path id="routeLand" d="M 585 168 C 620 146, 606 120, 648 84"
+                fill="none" stroke="#fff4c9" stroke-width="4" stroke-dasharray="10 9" stroke-linecap="round"/>
+          <path id="routeLandFlow" d="M 585 168 C 620 146, 606 120, 648 84"
+                fill="none" stroke="#ffe07a" stroke-width="2" stroke-dasharray="6 13" stroke-linecap="round" opacity=".85"/>
+          <path id="landProgress" d="M 585 168 C 620 146, 606 120, 648 84"
+                fill="none" stroke="#ffd34d" stroke-width="5" stroke-linecap="round"/>
+
+          <!-- Домик Медведя -->
+          <g id="house">
+            <text x="648" y="66" text-anchor="middle" font-size="40" font-family="Segoe UI Emoji, Apple Color Emoji, sans-serif">🏠</text>
+            <text class="map-label house-label" x="648" y="112" text-anchor="middle">Домик Медведя</text>
+          </g>
+
+          <text class="map-label" x="18" y="30">ЛЕС</text>
+          <text class="map-label" x="18" y="200" fill="#eaf6ff">ОКЕАН</text>
+          <text class="map-label" x="18" y="440">АНТАРКТИДА</text>
+
+          <!-- Движущийся маркер -->
+          <g id="marker" transform="translate(150,410)">
+            <text id="markerIcon" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="34">🚢</text>
+            <g id="suitcase" class="hidden">
+              <path d="M 17 6 v -3 h 9 v 3" fill="none" stroke="#12376f" stroke-width="2"/>
+              <rect x="15" y="6" width="13" height="11" rx="2" fill="#1e5fd0" stroke="#12376f" stroke-width="2"/>
+              <rect x="20" y="6" width="3" height="11" fill="#7fb4ff" opacity=".8"/>
+            </g>
+          </g>
+
+          <defs>
+            <linearGradient id="forestShade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".12"/>
+              <stop offset="1" stop-color="#1d3c14" stop-opacity=".22"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="status-panel">
+        <div class="status-line"><span class="dot" id="statusDot"></span><span id="statusText">🚢 Кука плывёт на корабле из Антарктики...</span></div>
+        <div class="progress"><div id="progressFill"></div></div>
+        <div class="stage-labels"><span>Антарктида</span><span>Океан</span><span>Домик Медведя</span></div>
+      </div>
+
+      <div class="finale hidden" id="finale">
+        <div class="arrival">✅ Пингвин Кука прибыл к Домику Медведя!</div>
+        <div class="found">🎉 Пасхалка из м/ф «Весёлые мишки» (серия «Ломастер») найдена!</div>
+        <div class="final-actions">
+          <button class="call" id="replay" type="button">🔄 Посмотреть ещё раз</button>
+          <button class="back" id="backFromFinale" type="button">◀ Вернуться к мастерам</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var $ = function (id) { return document.getElementById(id); };
+      var SVG_NS = 'http://www.w3.org/2000/svg';
+      var hiddenClass = 'hidden';
+
+      // ── Мастера ─────────────────────────────────────────────────────────
+      var masters = [
+        {
+          name: 'Б. Г. Мотыч',
+          image: 'assets/master-motych.png',
+          hint: 'Мастер на все руки. Вызовите его, чтобы услышать мнение медведя.',
+          enter: '',
+          call: 'Фу, какая противная рожа!'
+        },
+        {
+          name: 'Кроко Диллер',
+          image: 'assets/master-diller.png',
+          hint: 'Крокодил-подрядчик. Берётся за любой ремонт, особенно за чужой.',
+          enter: '',
+          call: 'А этот вообще на крокодила похож!'
+        },
+        {
+          name: 'Пингвин Кука',
+          image: 'assets/master-kuka.png',
+          hint: 'Земляк из Антарктиды. Нажмите «ВЫЗВАТЬ», чтобы запустить доставку.',
+          enter: 'О, нашёл! Земляк! Ну, почти земляк...',
+          call: ''
+        }
+      ];
+
+      var index = 0;
+
+      function showSpeech(text) {
+        $('bearText').textContent = text;
+        $('speech').classList.remove(hiddenClass);
+      }
+
+      function renderMaster() {
+        var m = masters[index];
+        $('masterImage').src = m.image;
+        $('masterImage').alt = m.name;
+        $('masterName').textContent = m.name;
+        $('masterHint').textContent = m.hint;
+        if (m.enter) showSpeech(m.enter);
+        else $('speech').classList.add(hiddenClass);
+      }
+
+      function nextMaster() {
+        index = (index + 1) % masters.length;
+        renderMaster();
+      }
+
+      // ── Украшения карты ─────────────────────────────────────────────────
+      function svgNode(tag, attrs, text) {
+        var node = document.createElementNS(SVG_NS, tag);
+        Object.keys(attrs || {}).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      function decorate() {
+        var forest = $('forestDecor');
+        var trees = [
+          [46, 118], [104, 100], [168, 126], [236, 96], [300, 122], [368, 98],
+          [434, 126], [500, 100], [566, 128], [700, 118], [760, 96], [30, 66],
+          [212, 62], [402, 64], [744, 54]
+        ];
+        trees.forEach(function (p, i) {
+          forest.appendChild(svgNode('text', {
+            x: p[0], y: p[1], 'text-anchor': 'middle', 'font-size': i % 3 === 0 ? 34 : 27,
+            'font-family': 'Segoe UI Emoji, Apple Color Emoji, sans-serif', opacity: '.95'
+          }, i % 4 === 0 ? '🌳' : '🌲'));
+        });
+
+        var ocean = $('oceanDecor');
+        for (var row = 0; row < 4; row++) {
+          for (var col = 0; col < 9; col++) {
+            ocean.appendChild(svgNode('path', {
+              d: 'M ' + (24 + col * 88) + ' ' + (196 + row * 42) + ' q 12 -8 24 0 t 24 0',
+              fill: 'none', stroke: '#cbe9ff', 'stroke-width': 3, 'stroke-linecap': 'round',
+              opacity: row % 2 ? '.45' : '.65'
+            }));
+          }
+        }
+
+        var ice = $('iceDecor');
+        [[70, 410], [270, 428], [470, 406], [690, 424]].forEach(function (p, i) {
+          ice.appendChild(svgNode('text', {
+            x: p[0], y: p[1], 'text-anchor': 'middle', 'font-size': i % 2 ? 30 : 24,
+            'font-family': 'Segoe UI Emoji, Apple Color Emoji, sans-serif'
+          }, '🧊'));
+        });
+        ice.appendChild(svgNode('text', {
+          x: 150, y: 452, 'text-anchor': 'middle', 'font-size': 22,
+          'font-family': 'Segoe UI Emoji, Apple Color Emoji, sans-serif'
+        }, '🐧🐧'));
+      }
+
+      // ── Анимация маршрута ───────────────────────────────────────────────
+      var SEA_MS = 2800;
+      var LAND_MS = 1700;
+      var SEA_SHARE = 0.62;
+      var marker = $('marker');
+      var markerIcon = $('markerIcon');
+      var suitcase = $('suitcase');
+      var seaPath = $('routeSea');
+      var landPath = $('routeLand');
+      var seaProgress = $('seaProgress');
+      var landProgress = $('landProgress');
+      var statusText = $('statusText');
+      var statusDot = $('statusDot');
+      var progressFill = $('progressFill');
+      var finale = $('finale');
+      var raf = 0;
+      var runToken = 0;
+
+      function prepareProgress(path, progress) {
+        var len = path.getTotalLength();
+        progress.style.strokeDasharray = len + ' ' + len;
+        progress.style.strokeDashoffset = String(len);
+      }
+
+      function ease(t) {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+
+      function setProgress(value) {
+        progressFill.style.width = (Math.max(0, Math.min(1, value)) * 100).toFixed(1) + '%';
+      }
+
+      function moveMarker(path, progress, len, p, now, bob) {
+        var pt = path.getPointAtLength(len * p);
+        var y = pt.y + (bob ? Math.sin(now / 110) * 2.2 : -Math.abs(Math.sin(now / 65)) * 2.8);
+        marker.setAttribute('transform', 'translate(' + pt.x.toFixed(2) + ',' + y.toFixed(2) + ')');
+        progress.style.strokeDashoffset = String(len * (1 - p));
+      }
+
+      function animateLeg(token, path, progress, duration, sharedFrom, sharedTo, bob, done) {
+        var len = path.getTotalLength();
+        var start = performance.now();
+
+        function frame(now) {
+          if (token !== runToken) return;
+          var t = Math.min(1, (now - start) / duration);
+          var p = ease(t);
+          moveMarker(path, progress, len, p, now, bob);
+          setProgress(sharedFrom + (sharedTo - sharedFrom) * p);
+          if (t < 1) raf = requestAnimationFrame(frame);
+          else done();
+        }
+
+        raf = requestAnimationFrame(frame);
+      }
+
+      function showSea(token) {
+        markerIcon.textContent = '🚢';
+        markerIcon.setAttribute('font-size', '34');
+        suitcase.classList.add(hiddenClass);
+        statusText.textContent = '🚢 Кука плывёт на корабле из Антарктики...';
+        statusDot.style.background = '#e8b93b';
+        animateLeg(token, seaPath, seaProgress, SEA_MS, 0, SEA_SHARE, true, function () {
+          if (token !== runToken) return;
+          showLand(token);
+        });
+      }
+
+      function showLand(token) {
+        markerIcon.textContent = '🐧🏍️';
+        markerIcon.setAttribute('font-size', '29');
+        suitcase.classList.remove(hiddenClass);
+        statusText.textContent = '🏍️ Кука мчит на квадроцикле с инструментами...';
+        statusDot.style.background = '#5f8f42';
+        animateLeg(token, landPath, landProgress, LAND_MS, SEA_SHARE, 1, false, function () {
+          if (token !== runToken) return;
+          statusText.textContent = '✅ Кука у Домика Медведя!';
+          statusDot.style.background = '#4c8f2f';
+          statusDot.style.animation = 'none';
+          finale.classList.remove(hiddenClass);
+        });
+      }
+
+      function startTracking() {
+        runToken++;
+        var token = runToken;
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        $('catalog').classList.add(hiddenClass);
+        $('tracking').classList.remove(hiddenClass);
+        finale.classList.add(hiddenClass);
+        statusDot.style.animation = '';
+        statusDot.style.background = '#e8b93b';
+        prepareProgress(seaPath, seaProgress);
+        prepareProgress(landPath, landProgress);
+        setProgress(0);
+        showSea(token);
+      }
+
+      function backToMasters() {
+        runToken++;
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        $('tracking').classList.add(hiddenClass);
+        finale.classList.add(hiddenClass);
+        $('catalog').classList.remove(hiddenClass);
+      }
+
+      // ── События ─────────────────────────────────────────────────────────
+      $('callBtn').addEventListener('click', function () {
+        var m = masters[index];
+        if (m.call) showSpeech(m.call);
+        else if (index === 2) startTracking();
+      });
+
+      $('nextBtn').addEventListener('click', nextMaster);
+      $('backToCatalog').addEventListener('click', backToMasters);
+      $('backFromFinale').addEventListener('click', backToMasters);
+      $('replay').addEventListener('click', startTracking);
+
+      decorate();
+      prepareProgress(seaPath, seaProgress);
+      prepareProgress(landPath, landProgress);
+      marker.setAttribute('transform', 'translate(150,410)');
+      renderMaster();
+    })();
+  </script>
+</body>
+</html>

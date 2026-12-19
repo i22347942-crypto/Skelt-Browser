@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Новая вкладка — Skeld Browser</title>
+  <link rel="icon" type="image/png" href="build/icon.png">
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: rgba(22, 26, 36, .78);
+      --edge: rgba(255, 255, 255, .09);
+      --text: #e8ecf6;
+      --muted: #929bb2;
+      --accent: #7c6cff;
+      --accent-2: #4aa8ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      font-size: 13px;
+      user-select: none;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .shell { position: relative; width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+    .bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 8%, #1b2140 0%, #0f1117 58%, #090b10 100%); }
+    .nebula { position: absolute; width: 55vw; height: 55vh; border-radius: 50%; filter: blur(85px); opacity: .16; pointer-events: none; }
+    .nebula.a { top: -12%; left: -6%; background: #6b62ff; }
+    .nebula.b { bottom: -12%; right: -6%; background: #3a91ff; }
+    .stars { position: absolute; inset: 0; overflow: hidden; }
+    .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #dbe4ff; animation: twinkle 4s ease-in-out infinite; }
+    @keyframes twinkle { 0%, 100% { opacity: .2; } 50% { opacity: .75; } }
+    .crew { position: absolute; font-size: 34px; opacity: .28; pointer-events: none; animation: drift 24s linear infinite; }
+    @keyframes drift { from { left: -60px; top: 34%; } to { left: calc(100% + 60px); top: 27%; } }
+    .content { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 30px 20px 70px; }
+    .brand { font-size: clamp(30px, 5vw, 50px); font-weight: 800; letter-spacing: 8px; color: #f3f5ff; text-shadow: 0 0 30px rgba(124, 108, 255, .35); }
+    .brand span { color: var(--accent); }
+    .search { width: min(650px, 92%); display: flex; align-items: center; gap: 6px; padding: 6px; border: 1px solid var(--edge); border-radius: 30px; background: var(--panel); backdrop-filter: blur(12px); }
+    .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 108, 255, .18); }
+    .search select { padding: 9px 11px; border: 1px solid var(--edge); border-radius: 20px; background: rgba(0, 0, 0, .32); outline: none; cursor: pointer; }
+    .search input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; outline: 0; background: transparent; user-select: text; }
+    .search input::placeholder { color: var(--muted); }
+    .search-area { position: relative; width: min(650px, 92%); }
+    .search-area .search { width: 100%; }
+    .search-history { position: absolute; top: calc(100% + 7px); left: 0; right: 0; z-index: 8; max-height: 260px; overflow: auto; padding: 6px; border: 1px solid var(--edge); border-radius: 12px; background: #1a1f2c; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); animation: pop .14s ease; }
+    .search-history.hidden { display: none; }
+    .sh-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 7px; cursor: pointer; }
+    .sh-item:hover { background: rgba(124, 108, 255, .2); }
+    .sh-icon { font-size: 13px; }
+    .sh-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sh-del { width: 20px; height: 20px; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; }
+    .sh-del:hover { background: rgba(255, 100, 112, .18); color: #ff9aa3; }
+    @keyframes pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+    .go { width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 17px; }
+    .go:hover { filter: brightness(1.12); }
+    .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 13px; width: min(650px, 92%); margin-top: 6px; }
+    .tile { position: relative; width: 104px; padding: 16px 8px 12px; border: 1px solid var(--edge); border-radius: 13px; background: var(--panel); color: var(--text); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
+    .tile:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .24); }
+    .tile-icon { width: 46px; height: 46px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #4f46e5, #2563eb); }
+    .tile-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); }
+    .tile-del { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: rgba(10, 12, 20, .9); color: #c9d0e2; opacity: .65; transition: opacity .12s ease; z-index: 2; }
+    .tile:hover .tile-del { opacity: 1; }
+    .tile-del:hover { background: #e05261; color: #fff; }
+    .tile-add .tile-icon { border: 1px dashed var(--muted); background: transparent; color: var(--muted); font-size: 24px; font-weight: 400; }
+    .clock { position: absolute; left: 28px; bottom: 24px; z-index: 3; }
+    .clock-time { font-size: clamp(26px, 3.4vw, 42px); font-weight: 700; letter-spacing: 3px; }
+    .clock-date { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .newyear { position: absolute; right: 28px; bottom: 24px; z-index: 3; padding: 9px 14px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; background: rgba(22, 26, 36, .78); color: #d8e2f6; font-size: 12px; backdrop-filter: blur(8px); }
+    .newyear span { color: #ffd166; font-weight: 700; }
+    .top-link { position: absolute; right: 24px; top: 20px; z-index: 4; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 9px; background: rgba(22, 26, 36, .8); color: var(--muted); }
+    .top-link:hover { color: #fff; }
+    .settings { position: absolute; inset: 0; z-index: 10; display: flex; background: #0f1117; }
+    .settings-nav { width: 240px; flex-shrink: 0; padding: 22px 12px; border-right: 1px solid var(--edge); background: #12151e; display: flex; flex-direction: column; gap: 4px; }
+    .settings-nav h1 { margin: 0 0 18px 10px; font-size: 13px; letter-spacing: 2px; }
+    .settings-nav button { padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: left; }
+    .settings-nav button:hover, .settings-nav button.active { background: rgba(124, 108, 255, .2); color: #fff; }
+    .settings-main { flex: 1; min-width: 0; overflow: auto; padding: 28px 38px; }
+    .section { display: none; max-width: 700px; }
+    .section.active { display: block; }
+    .section h2 { margin: 0 0 6px; font-size: 18px; }
+    .desc { margin: 0 0 22px; color: var(--muted); }
+    .card { padding: 18px 20px; border: 1px solid var(--edge); border-radius: 12px; background: #161a24; margin-bottom: 16px; }
+    .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--edge); }
+    .row:first-child { padding-top: 0; }
+    .row:last-child { padding-bottom: 0; border-bottom: 0; }
+    .row b { font-weight: 600; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .hint { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .row select, .row input[type=text] { padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; background: #10131c; min-width: 220px; }
+    .swatches { display: flex; gap: 9px; }
+    .swatch { width: 38px; height: 38px; border: 2px solid transparent; border-radius: 10px; }
+    .swatch.active { border-color: #fff; }
+    .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle span { position: absolute; inset: 0; border-radius: 999px; background: #2c3346; cursor: pointer; transition: .18s; }
+    .toggle span::before { content: ''; position: absolute; left: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%; background: #9aa3be; transition: .18s; }
+    .toggle input:checked + span { background: rgba(124, 108, 255, .45); }
+    .toggle input:checked + span::before { transform: translateX(20px); background: #fff; }
+    .btn { padding: 9px 14px; border: 1px solid var(--edge); border-radius: 8px; background: transparent; }
+    .btn.primary { border: 0; background: var(--accent); color: #fff; }
+    .btn.danger { border-color: rgba(255, 100, 112, .45); color: #ff9aa3; background: rgba(255, 100, 112, .08); }
+    .mono { font-family: Consolas, 'Courier New', monospace; font-size: 12px; word-break: break-all; }
+    .stat { margin-top: 7px; color: var(--muted); }
+    .stat strong { color: var(--text); }
+    #modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(6, 8, 13, .62); backdrop-filter: blur(5px); }
+    .modal-card { width: min(420px, 92vw); padding: 20px; border: 1px solid var(--edge); border-radius: 15px; background: #171c28; box-shadow: 0 22px 60px rgba(0, 0, 0, .5); }
+    .modal-card h3 { margin: 0 0 14px; font-size: 15px; }
+    .modal-card label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+    .modal-card input { width: 100%; margin-bottom: 12px; padding: 10px 11px; border: 1px solid var(--edge); border-radius: 9px; background: #10131c; outline: none; user-select: text; }
+    .modal-card input:focus { border-color: var(--accent); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .modal-err { min-height: 16px; color: #ff8b95; font-size: 11px; }
+
+    /* Стартовая страница и звёзды скрыты, пока активен обычный сайт. */
+    html.skeld-site-active #newtabShell,
+    html.skeld-site-active .stars,
+    html.skeld-site-active #starsLayer,
+    html.skeld-site-active .star,
+    html.skeld-site-active .starfield,
+    html.skeld-site-active #starfield,
+    html.skeld-site-active canvas#starCanvas,
+    html.skeld-site-active .crew { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="shell" id="newtabShell">
+    <div class="bg"></div>
+    <div class="nebula a"></div>
+    <div class="nebula b"></div>
+    <div class="stars" id="starsLayer"></div>
+    <div class="crew" id="crewFloat">&#9784;</div>
+    <button class="top-link" id="openSettings">&#9881; Настройки</button>
+
+    <div class="content">
+      <div class="brand">SKELD<span>BROWSER</span></div>
+      <div class="search-area">
+        <div class="search">
+          <select id="engineSelect" title="Поисковик">
+            <option value="yandex">Яндекс</option>
+            <option value="google">Google</option>
+            <option value="duckduckgo">DuckDuckGo</option>
+            <option value="bing">Bing</option>
+            <option value="youtube">YouTube Поиск</option>
+          </select>
+          <input id="searchInput" type="text" spellcheck="false" autocomplete="off" placeholder="Поиск или адрес сайта">
+          <button class="go" id="searchGo" title="Найти">&#8594;</button>
+        </div>
+        <div class="search-history hidden" id="searchHistory"></div>
+      </div>
+      <div class="tiles" id="tilesRow"></div>
+    </div>
+
+    <div class="clock" id="clock">
+      <div class="clock-time" id="clockTime">00:00</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+    <div class="newyear hidden" id="newyearPanel">🎄 До Нового года <span id="newyearDays">...</span> дней</div>
+  </div>
+
+  <div class="settings" id="settingsShell" style="display:none">
+    <nav class="settings-nav">
+      <h1>NASTROYKI</h1>
+      <button class="active" data-section="general">Основные и поиск</button>
+      <button data-section="homepage">Главная страница</button>
+      <button data-section="appearance">Внешний вид</button>
+      <button data-section="privacy">Приватность</button>
+      <button data-section="downloads">Загрузки</button>
+      <button data-section="about">О браузере</button>
+      <button id="backToNewtab">&larr; К новой вкладке</button>
+    </nav>
+    <main class="settings-main">
+      <section class="section active" id="sec-general">
+        <h2>Основные и поиск</h2>
+        <p class="desc">Поисковик по умолчанию и стартовая страница.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Поисковая система</b><div class="hint">Используется в адресной строке и здесь</div></div>
+            <div><select id="setSearchEngine"><option value="yandex">Яндекс</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube Поиск</option></select></div>
+          </div>
+          <div class="row">
+            <div><b>При запуске</b><div class="hint">Что открывать при старте браузера</div></div>
+            <div><select id="setStartup"><option value="newtab">Стартовая страница Skeld</option><option value="restore">Восстанавливать вкладки</option></select></div>
+          </div>
+          <div class="row">
+            <div><b>Домашняя страница</b><div class="hint">URL для кнопки «Домой»</div></div>
+            <div><input type="text" id="setHomeUrl" placeholder="skeld://newtab"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-homepage">
+        <h2>Главная страница</h2>
+        <p class="desc">Всё, что показывать на стартовой странице, — без перезапуска.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Поиск на главной</b><div class="hint">Тот же выбор, что и в адресной строке</div></div>
+            <div><select id="setHomeEngine"><option value="yandex">Яндекс</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube Поиск</option></select></div>
+          </div>
+          <div class="row">
+            <div><b>Часы</b><div class="hint">Время и дата внизу слева</div></div>
+            <label class="toggle"><input type="checkbox" id="setShowClock" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Звёздный фон</b><div class="hint">Тот же переключатель, что в «Внешний вид»</div></div>
+            <label class="toggle"><input type="checkbox" id="setHomeStars" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Быстрые закладки</b><div class="hint">Плитки сайтов под строкой поиска</div></div>
+            <label class="toggle"><input type="checkbox" id="setShowTiles" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Новогодний счётчик</b><div class="hint">Панель «До Нового года» внизу справа</div></div>
+            <label class="toggle"><input type="checkbox" id="setShowNewYear" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Управление ссылками на главной</b><div class="hint">Крестиком можно удалить любую плитку, включая встроенную</div></div>
+            <div class="row-actions">
+              <button class="btn" id="goToTiles">К плиткам</button>
+              <button class="btn" id="resetTiles">Вернуть стандартные</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-appearance">
+        <h2>Внешний вид</h2>
+        <p class="desc">Акцент и оформление стартовой страницы.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Акцентный цвет</b><div class="hint">Применяется к кнопкам и подсветке</div></div>
+            <div class="swatches" id="accentGrid">
+              <button class="swatch" data-accent="indigo" style="background:#7c6cff" title="Фиолетовый"></button>
+              <button class="swatch" data-accent="cyan" style="background:#4aa8ff" title="Голубой"></button>
+              <button class="swatch" data-accent="red" style="background:#ff6470" title="Красный"></button>
+              <button class="swatch" data-accent="green" style="background:#5ce6a8" title="Зелёный"></button>
+            </div>
+          </div>
+          <div class="row">
+            <div><b>Анимация космоса</b><div class="hint">Звёзды и летящий значок</div></div>
+            <label class="toggle"><input type="checkbox" id="setSpaceAnim" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Боковая панель</b><div class="hint">Показывать панель закладок и заметок</div></div>
+            <label class="toggle"><input type="checkbox" id="setSidebar" checked><span></span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-privacy">
+        <h2>Приватность</h2>
+        <p class="desc">Блокировка рекламы и очистка данных.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Блокировщик рекламы</b><div class="hint">Заблокировано запросов: <span id="blockedCount">0</span></div></div>
+            <label class="toggle"><input type="checkbox" id="setAdblock" checked><span></span></label>
+          </div>
+          <div class="row">
+            <div><b>Очистить данные браузера</b><div class="hint">Кэш, cookies и локальные данные сайтов</div></div>
+            <button class="btn danger" id="clearData">Очистить данные</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-downloads">
+        <h2>Загрузки</h2>
+        <div class="card">
+          <div class="row">
+            <div><b>Папка загрузок</b><div class="hint mono" id="downloadsPath"></div></div>
+            <button class="btn" id="changeDownloads">Изменить папку</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-about">
+        <h2>O Skeld Browser</h2>
+        <div class="card">
+          <div class="stat"><strong>Браузер:</strong> <span id="aboutApp">Skeld Browser</span></div>
+          <div class="stat"><strong>Chromium:</strong> <span id="aboutChrome"></span></div>
+          <div class="stat"><strong>Electron:</strong> <span id="aboutElectron"></span></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="hidden" id="modal">
+    <div class="modal-card">
+      <h3>Добавить сайт</h3>
+      <label for="tileUrl">Адрес сайта</label>
+      <input id="tileUrl" type="text" placeholder="https://example.com" spellcheck="false">
+      <label for="tileLabel">Название (необязательно)</label>
+      <input id="tileLabel" type="text" placeholder="Мой сайт">
+      <div class="modal-err" id="tileErr"></div>
+      <div class="modal-actions">
+        <button class="btn" id="tileCancel">Отмена</button>
+        <button class="btn primary" id="tileSave">Добавить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="newtab.js"></script>
+</body>
+</html>

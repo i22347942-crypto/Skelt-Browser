@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skeld Browser</title>
+  <link rel="icon" type="image/png" href="build/icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="titlebar" id="titlebar">
+      <div class="brand" title="Skeld Browser">
+        <img src="build/icon.png" alt="">
+        <span>SKELD</span>
+      </div>
+      <div class="tabs-strip">
+        <div class="tabs-list" id="tabsList"></div>
+        <button class="tab-add" id="btnNewTab" title="Новая вкладка (Ctrl+T)">+</button>
+      </div>
+      <div class="drag-region"></div>
+      <div class="window-controls">
+        <button class="win-btn" id="winMin" title="Свернуть">&#8722;</button>
+        <button class="win-btn" id="winMax" title="Развернуть">&#9633;</button>
+        <button class="win-btn close" id="winClose" title="Закрыть">&#10005;</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <div class="side-top">
+          <button class="side-btn" data-panel="newtab" title="Новая вкладка">&#9783;</button>
+          <button class="side-btn" data-panel="notes" title="Заметки">&#9998;</button>
+          <button class="side-btn" data-panel="bookmarks" title="Закладки">&#9733;</button>
+          <button class="side-btn" data-panel="history" title="История">&#9203;</button>
+          <button class="side-btn" id="btnDownloads" title="Загрузки">&#8595;</button>
+        </div>
+        <div class="side-bottom">
+          <button class="side-btn" id="btnSettings" title="Настройки">&#9881;</button>
+          <button class="side-btn" id="btnSideToggle" title="Скрыть / показать панель">&#9638;</button>
+        </div>
+      </aside>
+
+      <section class="side-panel hidden" id="sidePanel">
+        <div class="panel-head">
+          <button class="panel-tab active" data-view="notes">Заметки</button>
+          <button class="panel-tab" data-view="bookmarks">Закладки</button>
+          <button class="panel-tab" data-view="history">История</button>
+          <button class="panel-close" id="panelClose" title="Закрыть">&#10005;</button>
+        </div>
+        <div class="panel-body">
+          <div class="panel-view active" id="viewNotes">
+            <textarea id="notesArea" placeholder="Ваши заметки..."></textarea>
+            <button class="primary" id="saveNote">Сохранить заметку</button>
+            <div class="hint" id="noteStatus">Хранится локально в браузере.</div>
+          </div>
+          <div class="panel-view" id="viewBookmarks">
+            <button class="primary" id="addBookmark">+ Добавить текущую страницу</button>
+            <div class="list" id="bookmarkList"></div>
+          </div>
+          <div class="panel-view" id="viewHistory">
+            <button class="ghost" id="clearHistory">Очистить историю</button>
+            <div class="list" id="historyList"></div>
+          </div>
+        </div>
+      </section>
+
+      <main class="main-col">
+        <nav class="nav-bar" id="navBar">
+          <div class="nav-group">
+            <button class="nav-btn" id="btnBack" title="Назад (Alt+&#8592;)">&#8592;</button>
+            <button class="nav-btn" id="btnForward" title="Вперёд (Alt+&#8594;)">&#8594;</button>
+            <button class="nav-btn" id="btnReload" title="Обновить (Ctrl+R)">&#8635;</button>
+            <button class="nav-btn" id="btnHome" title="Домой">&#8962;</button>
+          </div>
+          <div class="address-wrap" id="addressWrap">
+            <span class="secure-dot" id="secureDot"></span>
+            <input class="address-bar" id="addressBar" type="text" spellcheck="false" autocomplete="off" placeholder="Поиск или адрес сайта">
+            <button class="addr-btn" id="btnStar" title="В закладки (Ctrl+D)">&#9734;</button>
+            <div class="suggestions hidden" id="suggestions"></div>
+          </div>
+          <div class="nav-group right">
+            <button class="nav-btn" id="btnMenu" title="Меню">&#8942;</button>
+          </div>
+        </nav>
+
+        <div class="menu-popover hidden" id="menuPopover">
+          <button data-menu="settings">&#9881; Настройки</button>
+          <button data-menu="downloads">&#8595; Загрузки</button>
+          <button data-menu="fullscreen">&#9974; Полный экран</button>
+          <button data-menu="clear">&#10005; Очистить данные сайтов</button>
+          <div class="menu-note">Skeld Browser</div>
+        </div>
+
+        <div class="views browser-view" id="views"></div>
+
+        <footer class="statusbar">
+          <span class="pill"><i class="dot"></i> Локальный браузер</span>
+          <span class="pill" id="adblockPill">Блокировка рекламы: вкл.</span>
+          <span class="spacer"></span>
+          <span class="pill" id="enginePill">Поиск: Яндекс</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <template id="webviewTemplate">
+    <webview class="webview" partition="persist:skeld" allowfullscreen style="width:100%;height:100%;display:flex;border:none;"></webview>
+  </template>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

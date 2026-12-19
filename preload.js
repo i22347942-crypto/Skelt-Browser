@@ -1,0 +1,49 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const invoke = (channel, payload) => ipcRenderer.invoke(channel, payload);
+const send = (channel, payload) => ipcRenderer.send(channel, payload);
+
+const api = {
+  createTab: (payload) => invoke('tabs:create', payload || {}),
+  switchTab: (tabId) => invoke('tabs:switch', tabId),
+  closeTab: (tabId) => invoke('tabs:close', tabId),
+  go: (tabId, url) => invoke('nav:go', { tabId, url }),
+  back: (tabId) => invoke('nav:back', tabId),
+  forward: (tabId) => invoke('nav:forward', tabId),
+  reload: (tabId) => invoke('nav:reload', tabId),
+  home: (tabId) => invoke('nav:home', tabId),
+  registerWebview: (tabId, contentsId) => invoke('webview:register', { tabId, contentsId }),
+
+  emergencyClear: () => invoke('emergency:clear'),
+  toggleAdblock: (value) => invoke('emergency:toggleAdblock', !!value),
+  getAdblock: () => invoke('emergency:getAdblock'),
+  openDownloads: () => invoke('downloads:openFolder'),
+  clearBrowserData: () => invoke('settings:clearData'),
+  getDownloadsPath: () => invoke('settings:getDownloadsPath'),
+  setDownloadsPath: () => invoke('settings:setDownloadsPath'),
+  getVersions: () => invoke('settings:getVersions'),
+  getBlockedCount: () => invoke('settings:getBlockedCount'),
+  broadcastPrefs: (prefs) => send('prefs:changed', prefs),
+  setSidebarVisible: (visible) => send('ui:sidebar-state', !!visible),
+
+  minimize: () => send('window:minimize'),
+  maximize: () => send('window:maximize'),
+  closeWindow: () => send('window:close'),
+  toggleFullscreen: () => send('window:fullscreen'),
+
+  on: (channel, handler) => {
+    if (typeof handler !== 'function') return () => {};
+    const listener = (_event, payload) => handler(payload);
+    ipcRenderer.on(channel, listener);
+    return () => ipcRenderer.removeListener(channel, listener);
+  }
+};
+
+contextBridge.exposeInMainWorld('skeldAPI', api);
+contextBridge.exposeInMainWorld('crewmateAPI', api);
+contextBridge.exposeInMainWorld('skeldVersions', {
+  chrome: process.versions.chrome || '',
+  electron: process.versions.electron || '',
+  node: process.versions.node || '',
+  app: ''
+});
