@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Skeld Browser — быстрый космический браузер для Windows. Постоянная сессия, AdBlock, настройки главной страницы и история поиска.">
+  <title>Skeld Browser — космический браузер для Windows</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --bg2: #111a38;
+      --card: rgba(18, 24, 48, 0.78);
+      --line: rgba(120, 150, 255, 0.18);
+      --text: #eef2ff;
+      --muted: #9aa6c7;
+      --accent: #6366f1;
+      --cyan: #4dd8ff;
+      --gold: #ffcf5c;
+      --green: #34d399;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse 900px 500px at 15% -10%, rgba(77, 216, 255, 0.18), transparent 70%),
+        radial-gradient(ellipse 700px 500px at 85% 10%, rgba(99, 102, 241, 0.22), transparent 70%),
+        radial-gradient(ellipse 800px 600px at 50% 100%, rgba(99, 102, 241, 0.12), transparent 70%),
+        linear-gradient(180deg, #0d1430 0%, var(--bg) 45%, #060910 100%);
+      overflow-x: hidden;
+    }
+    a { color: inherit; }
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+        radial-gradient(2px 2px at 140px 120px, rgba(255,255,255,.8), transparent),
+        radial-gradient(1px 1px at 90px 200px, #fff, transparent),
+        radial-gradient(1px 1px at 220px 70px, rgba(255,255,255,.7), transparent),
+        radial-gradient(2px 2px at 320px 260px, rgba(77,216,255,.9), transparent),
+        radial-gradient(1px 1px at 420px 140px, #fff, transparent);
+      background-size: 480px 320px;
+      opacity: 0.55;
+    }
+    .wrap {
+      position: relative;
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+    header {
+      padding: 28px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: 0.2px;
+    }
+    .brand img {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      box-shadow: 0 0 24px rgba(99, 102, 241, 0.45);
+    }
+    .nav {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .nav a { text-decoration: none; }
+    .nav a:hover { color: var(--text); }
+
+    .hero {
+      padding: 72px 0 42px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 36px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #c7d2fe;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(42px, 7vw, 76px);
+      line-height: 0.98;
+      letter-spacing: -2px;
+    }
+    h1 .glow {
+      color: #fff;
+      text-shadow: 0 0 30px rgba(77, 216, 255, 0.35), 0 0 70px rgba(99, 102, 241, 0.25);
+    }
+    .lead {
+      margin: 26px 0 0;
+      max-width: 640px;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1.65;
+    }
+    .actions {
+      margin-top: 34px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 26px;
+      border-radius: 14px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 16px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      border: 1px solid transparent;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(180deg, #7c83ff, #5860e8);
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.38);
+    }
+    .btn-primary:hover { box-shadow: 0 14px 36px rgba(99, 102, 241, 0.5); }
+    .btn-ghost {
+      color: var(--text);
+      background: rgba(255,255,255,0.04);
+      border-color: rgba(255,255,255,0.14);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+    .meta {
+      margin-top: 18px;
+      color: #7f8baa;
+      font-size: 14px;
+    }
+    .meta span { margin-right: 14px; }
+
+    .preview {
+      position: relative;
+      padding: 28px;
+    }
+    .window {
+      background: linear-gradient(180deg, rgba(29, 38, 72, 0.95), rgba(12, 16, 32, 0.96));
+      border: 1px solid rgba(130, 160, 255, 0.22);
+      border-radius: 22px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.04);
+      overflow: hidden;
+      transform: perspective(1200px) rotateY(-6deg) rotateX(2deg);
+    }
+    .window-bar {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px;
+      background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.r { background: #ff5f6d; }
+    .dot.y { background: #ffcf5c; }
+    .dot.g { background: #34d399; }
+    .window-url {
+      margin-left: 14px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      background: rgba(0,0,0,0.25);
+      color: #9fb0d9;
+      font-size: 13px;
+      flex: 1;
+      max-width: 340px;
+    }
+    .window-body {
+      padding: 34px 28px 30px;
+      min-height: 340px;
+      background:
+        radial-gradient(ellipse 300px 180px at 50% 0%, rgba(77,216,255,0.14), transparent 70%),
+        linear-gradient(180deg, #121a36, #0a0e1a);
+      text-align: center;
+    }
+    .window-logo {
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      margin: 10px auto 18px;
+      box-shadow: 0 0 34px rgba(99,102,241,0.5);
+    }
+    .window-title {
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      margin-bottom: 20px;
+    }
+    .window-search {
+      max-width: 420px;
+      margin: 0 auto 24px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(120,150,255,0.2);
+      color: #8896b8;
+      text-align: left;
+      font-size: 14px;
+    }
+    .window-tiles {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .w-tile {
+      width: 74px;
+      padding: 12px 8px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.07);
+      font-size: 11px;
+      color: #b8c5e6;
+    }
+    .w-tile .ic {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 8px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: rgba(99,102,241,0.25);
+      color: #dbe4ff;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    section { padding: 42px 0; }
+    .section-title {
+      font-size: 36px;
+      margin: 0 0 12px;
+      letter-spacing: -1px;
+    }
+    .section-lead {
+      color: var(--muted);
+      font-size: 18px;
+      margin: 0 0 28px;
+      max-width: 700px;
+      line-height: 1.7;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 26px;
+      backdrop-filter: blur(6px);
+    }
+    .card .icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      margin-bottom: 16px;
+      background: rgba(99,102,241,0.16);
+      border: 1px solid rgba(99,102,241,0.28);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 21px; }
+    .card p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 15px; }
+
+    .download-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding: 32px;
+      background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(77,216,255,0.08));
+      border: 1px solid rgba(130,160,255,0.28);
+      border-radius: 24px;
+    }
+    .download-box h2 { margin: 0 0 8px; font-size: 30px; }
+    .download-box p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
+    .download-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .note {
+      margin-top: 16px;
+      color: #7f8baa;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .note code {
+      background: rgba(255,255,255,0.07);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 13px;
+      color: #d7def0;
+    }
+
+    footer {
+      padding: 34px 0 50px;
+      color: #7f8baa;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      margin-top: 20px;
+    }
+    footer a { color: #aab6da; text-decoration: none; }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding-top: 36px; }
+      .preview { padding: 0; max-width: 680px; }
+      .window { transform: none; }
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: min(1120px, calc(100% - 32px)); }
+      .nav { display: none; }
+      .window-body { padding: 24px 16px; min-height: 280px; }
+      .window-title { font-size: 28px; }
+      .window-tiles { gap: 8px; }
+      .w-tile { width: 62px; font-size: 10px; }
+      .download-box { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#">
+        <img src="icon.png" alt="Логотип Skeld Browser">
+        <span>Skeld Browser</span>
+      </a>
+      <nav class="nav">
+        <a href="#features">Возможности</a>
+        <a href="#download">Скачать</a>
+        <a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Windows 10 / 11 · Electron</div>
+          <h1><span class="glow">Skeld Browser</span></h1>
+          <p class="lead">Лёгкий браузер с космической стартовой страницей. Сохраняет вход в аккаунты, запоминает поиск и настраивается под тебя — без лишнего шума.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Setup.exe">Скачать для Windows</a>
+            <a class="btn btn-ghost" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener">Исходный код</a>
+          </div>
+          <div class="meta">
+            <span>Версия 2.0.0</span>
+            <span>Бесплатно</span>
+            <span>Setup и Portable</span>
+          </div>
+        </div>
+
+        <div class="preview" aria-hidden="true">
+          <div class="window">
+            <div class="window-bar">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <div class="window-url">skeld://newtab</div>
+            </div>
+            <div class="window-body">
+              <img class="window-logo" src="icon.png" alt="">
+              <div class="window-title">Skeld Browser</div>
+              <div class="window-search">🔍  Поиск или адрес сайта...</div>
+              <div class="window-tiles">
+                <div class="w-tile"><div class="ic">YT</div>YouTube</div>
+                <div class="w-tile"><div class="ic">TG</div>Telegram</div>
+                <div class="w-tile"><div class="ic">GH</div>GitHub</div>
+                <div class="w-tile"><div class="ic">Я</div>Яндекс</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features">
+        <h2 class="section-title">Что внутри</h2>
+        <p class="section-lead">Нужные функции на своих местах: вкладки, поиск, настройки и приватность — в аккуратном космическом интерфейсе.</p>
+        <div class="grid">
+          <article class="card">
+            <div class="icon">🔐</div>
+            <h3>Постоянная сессия</h3>
+            <p>Вход в Google, YouTube и другие сайты сохраняется между перезапусками. Не нужно логиниться заново после закрытия вкладок.</p>
+          </article>
+          <article class="card">
+            <div class="icon">🕒</div>
+            <h3>История поиска</h3>
+            <p>Последние запросы появляются прямо в поле поиска. Можно быстро повторить нужный запрос или удалить лишний крестиком.</p>
+          </article>
+          <article class="card">
+            <div class="icon">⚙️</div>
+            <h3>Настраиваемая главная</h3>
+            <p>Часы, звёзды, быстрые ссылки и новогодний счётчик включаются и выключаются отдельно. Плитки можно добавлять и удалять.</p>
+          </article>
+          <article class="card">
+            <div class="icon">🛡️</div>
+            <h3>Встроенный AdBlock</h3>
+            <p>Блокировка рекламных доменов со счётчиком прямо в интерфейсе. Меньше мусора — быстрее загрузка страниц.</p>
+          </article>
+          <article class="card">
+            <div class="icon">🔎</div>
+            <h3>Выбор поисковика</h3>
+            <p>Яндекс, Google, DuckDuckGo, Bing и YouTube Поиск. Один выбор работает для адресной строки и главной страницы.</p>
+          </article>
+          <article class="card">
+            <div class="icon">🌌</div>
+            <h3>Лёгкий и свой</h3>
+            <p>Собственное контекстное меню, полноэкранный режим для видео, закладки, заметки и маленькая пасхалка для внимательных.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="download">
+        <div class="download-box">
+          <div>
+            <h2>Скачать Skeld Browser</h2>
+            <p>Бесплатно для Windows 10/11. Выберите установщик или портативную версию.</p>
+          </div>
+          <div class="download-actions">
+            <a class="btn btn-primary" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Setup.exe">Установщик .exe</a>
+            <a class="btn btn-ghost" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Portable.exe">Portable .exe</a>
+          </div>
+        </div>
+        <p class="note">Также можно скачать файлы на странице <a href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest" target="_blank" rel="noopener">релизов GitHub</a>. Для запуска из исходников: <code>npm install</code> и <code>npm start</code>.</p>
+      </section>
+    </main>
+
+    <footer>
+      <div>© 2026 Skeld Browser. Проект с открытым исходным кодом.</div>
+      <div><a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener">github.com/i22347942-crypto/Skelt-Browser</a></div>
+    </footer>
+  </div>
+</body>
+</html>
