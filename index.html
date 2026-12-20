@@ -28,20 +28,382 @@
 
     <div class="workspace">
       <aside class="sidebar" id="sidebar">
-        <div class="side-top">
-          <button class="side-btn" data-panel="newtab" title="Новая вкладка">&#9783;</button>
-          <button class="side-btn" data-panel="notes" title="Заметки">&#9998;</button>
-          <button class="side-btn" data-panel="bookmarks" title="Закладки">&#9733;</button>
-          <button class="side-btn" data-panel="history" title="История">&#9203;</button>
-          <button class="side-btn" id="btnDownloads" title="Загрузки">&#8595;</button>
-        </div>
-        <div class="side-bottom">
-          <button class="side-btn" id="btnSettings" title="Настройки">&#9881;</button>
-          <button class="side-btn" id="btnSideToggle" title="Скрыть / показать панель">&#9638;</button>
-        </div>
-      </aside>
+<div class="side-top">
+<button class="side-btn" data-panel="newtab" title="Новая вкладка">&#9783;</button>
+<button class="side-btn" data-panel="notes" title="Заметки">&#9998;</button>
+<button class="side-btn" data-panel="bookmarks" title="Закладки">&#9733;</button>
+<button class="side-btn" data-panel="history" title="История">&#9203;</button>
+<button class="side-btn" id="btnDownloads" title="Загрузки">&#8595;</button>
+</div>
+<div class="side-bottom">
+<button class="side-btn" id="btnAppearance" title="Оформление">&#9672;</button>
+<button class="side-btn" id="btnSettings" title="Настройки">&#9881;</button>
+<button class="side-btn" id="btnSideToggle" title="Скрыть / показать панель">&#9638;</button>
+</div>
+</aside>
 
-      <section class="side-panel hidden" id="sidePanel">
+      
+      <section class="appearance-panel hidden" id="appearancePanel" aria-label="Оформление">
+        <div class="ap-head">
+          <div class="ap-head-left">
+            <div class="ap-title">Оформление</div>
+            <div class="ap-sub">Настройте браузер под себя</div>
+          </div>
+          <button class="ap-close" id="appearanceClose" title="Закрыть" aria-label="Закрыть">&#10005;</button>
+        </div>
+
+        <div class="ap-mode">
+          <span class="ap-mode-label">Режим</span>
+          <div class="ap-segment" id="modeSegment">
+            <button class="ap-segment-btn active" data-mode="normal">Обычный</button>
+            <button class="ap-segment-btn" data-mode="game">Game</button>
+          </div>
+        </div>
+
+        <div class="ap-tabs" id="appearanceTabs">
+          <button class="ap-tab active" data-ap-tab="themes">Темы</button>
+          <button class="ap-tab" data-ap-tab="wallpapers">Обои</button>
+          <button class="ap-tab" data-ap-tab="contour">Контур</button>
+          <button class="ap-tab" data-ap-tab="widgets">Виджеты</button>
+          <button class="ap-tab" data-ap-tab="details">Детали</button>
+        </div>
+
+        <div class="ap-body">
+          <!-- THEMES -->
+          <div class="ap-pane active" id="ap-themes">
+            <div class="ap-section-label">Все темы оформления</div>
+            <div class="theme-grid" id="themeGrid">
+              <button class="theme-card active" data-theme="midnight">
+                <div class="theme-preview tp-midnight">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a1f4a"/><stop offset="100%" stop-color="#090b14"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#m1)"/>
+                    <circle cx="118" cy="28" r="11" fill="#d7dcff" opacity=".9"/>
+                    <circle cx="124" cy="24" r="9" fill="#14183a"/>
+                    <circle cx="28" cy="22" r="1.2" fill="#fff"/><circle cx="52" cy="14" r="1" fill="#fff" opacity=".7"/><circle cx="78" cy="34" r="1.1" fill="#fff" opacity=".8"/><circle cx="96" cy="16" r=".9" fill="#fff"/><circle cx="140" cy="52" r="1" fill="#fff" opacity=".6"/>
+                    <path d="M0 72 L28 44 L52 62 L78 34 L112 58 L160 40 L160 100 L0 100 Z" fill="#1b2040"/>
+                    <path d="M0 100 L0 78 L35 60 L68 74 L100 56 L132 70 L160 62 L160 100 Z" fill="#11152a"/>
+                  </svg>
+                  <span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4 10-10"/></svg></span>
+                </div>
+                <span class="theme-name">Полночь</span>
+              </button>
+              <button class="theme-card" data-theme="sunset">
+                <div class="theme-preview tp-sunset">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5c2a6e"/><stop offset="55%" stop-color="#d06a52"/><stop offset="100%" stop-color="#1a1020"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#s1)"/>
+                    <circle cx="80" cy="58" r="16" fill="#ffbe7a" opacity=".95"/>
+                    <path d="M0 72 L30 54 L58 66 L90 48 L125 64 L160 54 L160 100 L0 100 Z" fill="#3a1e38" opacity=".95"/>
+                    <path d="M0 100 L0 82 L42 72 L82 80 L122 70 L160 78 L160 100 Z" fill="#1e1020"/>
+                  </svg>
+                  <span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4 10-10"/></svg></span>
+                </div>
+                <span class="theme-name">Сумерки</span>
+              </button>
+              <button class="theme-card" data-theme="forest">
+                <div class="theme-preview tp-forest">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16302a"/><stop offset="100%" stop-color="#0a1412"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#f1)"/>
+                    <path d="M0 100 L0 58 L18 58 L30 30 L42 58 L55 58 L70 22 L85 58 L100 58 L114 34 L128 58 L145 58 L160 46 L160 100 Z" fill="#1e4a3a"/>
+                    <path d="M0 100 L0 76 L22 76 L35 52 L48 76 L68 76 L84 48 L100 76 L122 76 L138 60 L160 72 L160 100 Z" fill="#122b23"/>
+                  </svg>
+                  <span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4 10-10"/></svg></span>
+                </div>
+                <span class="theme-name">Чаща</span>
+              </button>
+              <button class="theme-card" data-theme="ocean">
+                <div class="theme-preview tp-ocean">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="o1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#123a5a"/><stop offset="100%" stop-color="#08131e"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#o1)"/>
+                    <path d="M0 52 C20 46 35 58 55 52 C75 46 90 58 110 52 C130 46 145 58 160 52 L160 100 L0 100 Z" fill="#1f638f" opacity=".55"/>
+                    <path d="M0 68 C25 62 38 74 60 68 C82 62 96 74 118 68 C136 64 148 72 160 68 L160 100 L0 100 Z" fill="#174d72" opacity=".7"/>
+                    <path d="M0 84 C22 80 40 88 62 84 C84 80 102 88 124 84 C140 82 150 86 160 84 L160 100 L0 100 Z" fill="#0f3450"/>
+                  </svg>
+                  <span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4 10-10"/></svg></span>
+                </div>
+                <span class="theme-name">Лагуна</span>
+              </button>
+              <button class="theme-card" data-theme="sakura">
+                <div class="theme-preview tp-sakura">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="k1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a2232"/><stop offset="100%" stop-color="#140d14"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#k1)"/>
+                    <circle cx="42" cy="42" r="18" fill="#f0a8c0" opacity=".18"/>
+                    <circle cx="118" cy="36" r="22" fill="#f0a8c0" opacity=".16"/>
+                    <path d="M80 100 L80 58 M80 72 L62 58 M80 66 L98 52 M80 78 L66 72 M80 74 L94 68" stroke="#6a4a52" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="62" cy="54" r="5" fill="#f2b8cc" opacity=".85"/><circle cx="72" cy="48" r="4.5" fill="#f7c8d8" opacity=".9"/><circle cx="98" cy="48" r="5.5" fill="#f2b8cc" opacity=".85"/><circle cx="108" cy="56" r="4" fill="#f7c8d8" opacity=".8"/><circle cx="84" cy="42" r="4" fill="#ffd6e4" opacity=".9"/>
+                    <path d="M0 100 L0 84 C30 80 50 88 80 84 C110 80 132 88 160 84 L160 100 Z" fill="#20131b"/>
+                  </svg>
+                  <span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4 10-10"/></svg></span>
+                </div>
+                <span class="theme-name">Сакура</span>
+              </button>
+              <button class="theme-card" data-theme="lighthouse">
+                <div class="theme-preview tp-lighthouse">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="l1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a2740"/><stop offset="100%" stop-color="#090d14"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#l1)"/>
+                    <path d="M118 30 L160 18 L160 44 Z" fill="#ffe8a0" opacity=".18"/>
+                    <rect x="106" y="48" width="14" height="36" fill="#d8dce6"/><rect x="104" y="44" width="18" height="6" rx="1" fill="#e8eaf0"/><rect x="108" y="36" width="10" height="10" fill="#f7d86a"/>
+                    <path d="M0 100 L0 78 L40 68 L75 80 L120 72 L160 80 L160 100 Z" fill="#121a28"/>
+                    <path d="M0 90 C30 86 50 94 80 90 C110 86 130 94 160 90 L160 100 L0 100 Z" fill="#182234" opacity=".8"/>
+                  </svg>
+                  <span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4 10-10"/></svg></span>
+                </div>
+                <span class="theme-name">Маяк</span>
+              </button>
+              <button class="theme-card" data-theme="glow">
+                <div class="theme-preview tp-glow">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2a1a4a"/><stop offset="100%" stop-color="#0a1020"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#g1)"/>
+                    <ellipse cx="50" cy="55" rx="34" ry="22" fill="#7c5cff" opacity=".22"/>
+                    <ellipse cx="115" cy="45" rx="30" ry="20" fill="#4ad4ff" opacity=".18"/>
+                    <ellipse cx="82" cy="70" rx="26" ry="14" fill="#ff7ad8" opacity=".12"/>
+                    <path d="M0 100 L0 76 L35 64 L70 74 L105 60 L140 72 L160 66 L160 100 Z" fill="#14162a"/>
+                  </svg>
+                  <span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4 10-10"/></svg></span>
+                </div>
+                <span class="theme-name">Сияние</span>
+              </button>
+              <button class="theme-card" data-theme="custom">
+                <div class="theme-preview tp-custom" id="customThemePreview">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="c1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c6cff"/><stop offset="100%" stop-color="#4aa8ff"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#c1)" id="customPreviewRect"/>
+                    <circle cx="52" cy="50" r="18" fill="#fff" opacity=".12"/>
+                    <circle cx="108" cy="50" r="18" fill="#fff" opacity=".12"/>
+                    <path d="M52 42 L52 58 M44 50 L60 50" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+                    <path d="M100 50 C100 45 104 42 108 42 C112 42 116 45 116 50 C116 56 108 62 108 62 C108 62 100 56 100 50 Z" fill="none" stroke="#fff" stroke-width="1.8" opacity=".8"/>
+                  </svg>
+                  <span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4 10-10"/></svg></span>
+                </div>
+                <span class="theme-name">Свои цвета</span>
+              </button>
+            </div>
+
+            <div class="custom-colors hidden" id="customColorsBox">
+              <div class="ap-section-label">Свой градиент</div>
+              <div class="color-pickers">
+                <label class="color-picker">
+                  <span>Цвет 1</span>
+                  <div class="color-input-wrap">
+                    <input type="color" id="customColor1" value="#7c6cff">
+                    <span class="color-hex" id="customColor1Hex">#7C6CFF</span>
+                  </div>
+                </label>
+                <label class="color-picker">
+                  <span>Цвет 2</span>
+                  <div class="color-input-wrap">
+                    <input type="color" id="customColor2" value="#4aa8ff">
+                    <span class="color-hex" id="customColor2Hex">#4AA8FF</span>
+                  </div>
+                </label>
+
+          <!-- WALLPAPERS -->
+          <div class="ap-pane" id="ap-wallpapers">
+            <div class="ap-section-label">Свои обои</div>
+            <div class="wall-grid" id="wallGrid">
+              <button class="wall-card active" data-wall="mountains">
+                <div class="wall-preview wp-mountains">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="wm1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#18244a"/><stop offset="100%" stop-color="#090c14"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#wm1)"/>
+                    <circle cx="122" cy="24" r="9" fill="#eef1ff" opacity=".85"/>
+                    <path d="M0 100 L0 64 L24 42 L48 64 L72 34 L100 60 L132 40 L160 58 L160 100 Z" fill="#232c4f"/>
+                    <path d="M0 100 L0 78 L30 62 L58 76 L88 56 L120 72 L160 66 L160 100 Z" fill="#141a2f"/>
+                  </svg>
+                </div>
+                <span class="wall-name">Ночные горы</span>
+              </button>
+              <button class="wall-card" data-wall="space">
+                <div class="wall-preview wp-space">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><radialGradient id="ws1" cx="30%" cy="35%" r="65%"><stop offset="0%" stop-color="#3a1f6a"/><stop offset="100%" stop-color="#070812"/></radialGradient></defs>
+                    <rect width="160" height="100" fill="url(#ws1)"/>
+                    <circle cx="34" cy="26" r="1.2" fill="#fff"/><circle cx="68" cy="18" r="1" fill="#fff" opacity=".8"/><circle cx="96" cy="42" r="1.3" fill="#fff"/><circle cx="132" cy="20" r="1" fill="#fff" opacity=".7"/><circle cx="146" cy="58" r="1.1" fill="#fff"/><circle cx="18" cy="64" r="1" fill="#fff" opacity=".6"/><circle cx="82" cy="72" r=".9" fill="#fff" opacity=".7"/>
+                    <ellipse cx="112" cy="62" rx="26" ry="10" fill="none" stroke="#a88bff" stroke-width="1.5" opacity=".45"/>
+                    <circle cx="112" cy="58" r="10" fill="#6a58c8" opacity=".55"/>
+                  </svg>
+                </div>
+                <span class="wall-name">Космос</span>
+              </button>
+              <button class="wall-card" data-wall="forestSunset">
+                <div class="wall-preview wp-forest-sunset">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="wf1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a04a2a"/><stop offset="45%" stop-color="#d8844a"/><stop offset="100%" stop-color="#1a1410"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#wf1)"/>
+                    <circle cx="86" cy="52" r="14" fill="#ffd08a" opacity=".9"/>
+                    <path d="M0 100 L0 62 L16 62 L28 38 L40 62 L56 62 L72 30 L88 62 L106 62 L120 42 L134 62 L160 56 L160 100 Z" fill="#2a1a14"/>
+                  </svg>
+                </div>
+                <span class="wall-name">Лесной закат</span>
+              </button>
+              <button class="wall-card" data-wall="aurora">
+                <div class="wall-preview wp-aurora">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="wa1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#071a1a"/><stop offset="100%" stop-color="#050c12"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#wa1)"/>
+                    <path d="M0 40 C30 20 50 55 80 32 C110 10 130 50 160 28 L160 58 C130 70 110 40 80 58 C50 76 30 48 0 62 Z" fill="#4ef2b0" opacity=".18"/>
+                    <path d="M0 52 C30 36 55 64 85 44 C115 24 135 58 160 42 L160 68 C135 78 115 52 85 66 C55 80 30 58 0 70 Z" fill="#5ac8ff" opacity=".14"/>
+                    <path d="M0 100 L0 76 L28 66 L60 76 L96 64 L130 74 L160 68 L160 100 Z" fill="#0f1820"/>
+                  </svg>
+                </div>
+                <span class="wall-name">Северное сияние</span>
+              </button>
+              <button class="wall-card" data-wall="minimal">
+                <div class="wall-preview wp-minimal">
+                  <svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs><linearGradient id="wmin1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a1d24"/><stop offset="100%" stop-color="#0d0f14"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#wmin1)"/>
+                    <circle cx="112" cy="54" r="28" fill="none" stroke="#ffffff" stroke-width="1" opacity=".06"/>
+                    <circle cx="112" cy="54" r="18" fill="none" stroke="#ffffff" stroke-width="1" opacity=".08"/>
+                    <line x1="0" y1="100" x2="160" y2="0" stroke="#ffffff" stroke-width="1" opacity=".04"/>
+                  </svg>
+                </div>
+                <span class="wall-name">Минималистичный тёмный</span>
+              </button>
+            </div>
+
+            <div class="ap-section-label">5 эффектов</div>
+            <div class="custom-wall">
+              <label class="btn-file">
+                <input type="file" id="wallFileInput" accept="image/*" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+                <span>Выбрать файл с ПК</span>
+              </label>
+              <div class="wall-url-row">
+                <input type="text" id="wallUrlInput" class="ap-input" placeholder="Вставьте ссылку на картинку" spellcheck="false">
+                <button class="btn-ap" id="wallUrlApply">Применить</button>
+              </div>
+              <div class="wall-current" id="wallCurrentRow">
+                <span id="wallCurrentName">Свои обои не выбраны</span>
+                <button class="btn-ap ghost-danger" id="wallClear">Убрать</button>
+              </div>
+            </div>
+
+            <div class="ap-section-label">Форма контура</div>
+            <div class="effect-row" id="effectRow">
+              <button class="effect-btn active" data-effect="none">Без эффектов</button>
+              <button class="effect-btn" data-effect="stars">Звёздное небо</button>
+              <button class="effect-btn" data-effect="snow">Лёгкий снег</button>
+            </div>
+          </div>
+
+          <!-- CONTOUR -->
+          <div class="ap-pane" id="ap-contour">
+            <div class="ap-section-label">Формы контура</div>
+            <div class="contour-grid" id="contourGrid">
+              <button class="contour-card active" data-contour="cut"><span class="contour-shape cs-cut"></span><span class="contour-name">Срез</span></button>
+              <button class="contour-card" data-contour="soft"><span class="contour-shape cs-soft"></span><span class="contour-name">Мягкая</span></button>
+              <button class="contour-card" data-contour="square"><span class="contour-shape cs-square"></span><span class="contour-name">Прямая</span></button>
+              <button class="contour-card" data-contour="capsule"><span class="contour-shape cs-capsule"></span><span class="contour-name">Капсула</span></button>
+              <button class="contour-card" data-contour="blade"><span class="contour-shape cs-blade"></span><span class="contour-name">Лезвие</span></button>
+              <button class="contour-card" data-contour="leaf"><span class="contour-shape cs-leaf"></span><span class="contour-name">Лист</span></button>
+              <button class="contour-card" data-contour="arch"><span class="contour-shape cs-arch"></span><span class="contour-name">Арка</span></button>
+              <button class="contour-card" data-contour="ticket"><span class="contour-shape cs-ticket"></span><span class="contour-name">Билет</span></button>
+              <button class="contour-card" data-contour="chip"><span class="contour-shape cs-chip"></span><span class="contour-name">Чип</span></button>
+              <button class="contour-card" data-contour="orbit"><span class="contour-shape cs-orbit"></span><span class="contour-name">Орбита</span></button>
+              <button class="contour-card" data-contour="shield"><span class="contour-shape cs-shield"></span><span class="contour-name">Щит</span></button>
+              <button class="contour-card" data-contour="facet"><span class="contour-shape cs-facet"></span><span class="contour-name">Грань</span></button>
+            </div>
+            <div class="ap-section-label">Интенсивность обводки</div>
+            <div class="effect-row" id="contourIntensityRow">
+              <button class="effect-btn" data-intensity="none">Нет</button>
+              <button class="effect-btn active" data-intensity="thin">Тонкая рамка</button>
+              <button class="effect-btn" data-intensity="neon">Неоновое свечение</button>
+            </div>
+          </div>
+
+          <!-- WIDGETS -->
+          <div class="ap-pane" id="ap-widgets">
+            <div class="ap-section-label">Виджеты стартовой страницы</div>
+            <div class="widget-list">
+              <label class="widget-row">
+                <div class="widget-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+                <div class="widget-row-text"><span class="widget-row-title">Часы и дата</span><span class="widget-row-desc">Показывать часы и дату на стартовой</span></div>
+                <span class="ap-toggle"><input type="checkbox" id="wClock" checked><span></span></span>
+              </label>
+              <label class="widget-row">
+                <div class="widget-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></div>
+                <div class="widget-row-text"><span class="widget-row-title">Быстрые ссылки</span><span class="widget-row-desc">Ссылки на популярные сайты в браузере</span></div>
+                <span class="ap-toggle"><input type="checkbox" id="wLinks" checked><span></span></span>
+              </label>
+              <label class="widget-row">
+                <div class="widget-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg></div>
+                <div class="widget-row-text"><span class="widget-row-title">Виджет заметок</span><span class="widget-row-desc">Сохраняйте текст заметок локально в браузере</span></div>
+                <span class="ap-toggle"><input type="checkbox" id="wNotes"><span></span></span>
+              </label>
+              <label class="widget-row">
+                <div class="widget-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></div>
+                <div class="widget-row-text"><span class="widget-row-title">Монитор экономии ОЗУ</span><span class="widget-row-desc">Показывает, расход памяти и экономию</span></div>
+                <span class="ap-toggle"><input type="checkbox" id="wRam"><span></span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- DETAILS -->
+          <div class="ap-pane" id="ap-details">
+            <div class="ap-section-label">Приветствие</div>
+            <div class="detail-row">
+              <div class="detail-row-text">
+                <span class="detail-row-title">Приветствие при запуске</span>
+                <span class="detail-row-desc">Показывать окно приветствия</span>
+              </div>
+              <div class="detail-row-actions">
+                <button class="btn-ap" id="previewGreeting">Посмотреть приветствие</button>
+                <span class="ap-toggle"><input type="checkbox" id="dGreeting" checked><span></span></span>
+              </div>
+            </div>
+
+            <div class="ap-section-label">Фон и размер</div>
+            <div class="slider-row">
+              <div class="slider-row-top"><span class="detail-row-title">Плотность фона</span><span class="slider-val" id="bgDensityVal">60%</span></div>
+              <input type="range" class="ap-range" id="bgDensity" min="0" max="100" value="60">
+            </div>
+            <div class="slider-row">
+              <div class="slider-row-top"><span class="detail-row-title">Размер плиток</span><span class="slider-val" id="tileSizeVal">56px</span></div>
+              <input type="range" class="ap-range" id="tileSize" min="40" max="80" value="56">
+            </div>
+
+            <div class="ap-section-label">Шрифт и положение поиска</div>
+            <div class="detail-row">
+              <div class="detail-row-text"><span class="detail-row-title">Шрифт названия</span><span class="detail-row-desc">Выберите шрифт для названия браузера</span></div>
+              <select class="ap-select" id="dFont">
+                <option value="system">Segoe UI (системный)</option>
+                <option value="inter">Inter</option>
+                <option value="manrope">Manrope</option>
+                <option value="mono">JetBrains Mono</option>
+              </select>
+            </div>
+            <div class="detail-row">
+              <div class="detail-row-text"><span class="detail-row-title">Блок поиска</span><span class="detail-row-desc">Расположение блока поиска на странице</span></div>
+              <select class="ap-select" id="dSearchPos">
+                <option value="center">По центру</option>
+                <option value="top">Сверху</option>
+              </select>
+            </div>
+
+            <div class="ap-section-label">Элементы</div>
+            <div class="toggle-list">
+              <label class="toggle-row"><span class="detail-row-title">Логотип и название</span><span class="ap-toggle"><input type="checkbox" id="dLogo" checked><span></span></span></label>
+              <label class="toggle-row"><span class="detail-row-title">Подписи плиток</span><span class="ap-toggle"><input type="checkbox" id="dTileLabels" checked><span></span></span></label>
+              <label class="toggle-row"><span class="detail-row-title">Компактные панели</span><span class="ap-toggle"><input type="checkbox" id="dCompact"><span></span></span></label>
+              <label class="toggle-row"><span class="detail-row-title">Боковая панель</span><span class="ap-toggle"><input type="checkbox" id="dSidebar" checked><span></span></span></label>
+              <label class="toggle-row"><span class="detail-row-title">Анимации</span><span class="ap-toggle"><input type="checkbox" id="dAnimations" checked><span></span></span></label>
+              <label class="toggle-row"><span class="detail-row-title">Лёгкий интерфейс</span><span class="ap-toggle"><input type="checkbox" id="dLite"><span></span></span></label>
+            </div>
+            <p class="ap-hint">Изменения применяются мгновенно и всегда сохраняются в этом браузере автоматически.</p>
+
+            <button class="btn-reset" id="resetAppearance">Сбросить оформление</button>
+          </div>
+        </div>
+      </section>
+
+<section class="side-panel hidden" id="sidePanel">
         <div class="panel-head">
           <button class="panel-tab active" data-view="notes">Заметки</button>
           <button class="panel-tab" data-view="bookmarks">Закладки</button>

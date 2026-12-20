@@ -135,15 +135,430 @@
     return searchUrl(value);
   }
 
-  function applyEngine() {
+    function applyEngine() {
     const s = readSettings();
     engine = ENGINES[s.engine] ? s.engine : 'yandex';
     $('enginePill').textContent = 'Поиск: ' + ENGINES[engine].label;
-    sidebar.classList.toggle('hidden', s.showSidebar === false);
-    if (api.setSidebarVisible) api.setSidebarVisible(s.showSidebar !== false);
+    const showSidebar = appearance.showSidebar !== false && s.showSidebar !== false;
+    sidebar.classList.toggle('hidden', !showSidebar);
+    if (api.setSidebarVisible) api.setSidebarVisible(showSidebar);
   }
 
   // ── Вкладки ─────────────────────────────────────────────────────────────
+
+  // === Оформление / Appearance ===
+  const APPEARANCE_KEY = 'skeld_appearance_v1';
+  const APPEARANCE_DEFAULTS = {
+    mode: 'normal',
+    theme: 'midnight',
+    customColor1: '#7c6cff',
+    customColor2: '#4aa8ff',
+    wallpaper: 'mountains',
+    customWallpaper: '',
+    customWallpaperName: '',
+    effect: 'none',
+    contour: 'cut',
+    contourIntensity: 'thin',
+    showClock: true,
+    showQuickLinks: true,
+    showNotesWidget: false,
+    showRamWidget: false,
+    greeting: true,
+    bgDensity: 60,
+    tileSize: 56,
+    font: 'system',
+    searchPos: 'center',
+    showLogo: true,
+    showTileLabels: true,
+    compact: false,
+    showSidebar: true,
+    animations: true,
+    lite: false
+  };
+
+  const THEMES = {
+    midnight: { accent: '#7c6cff', accent2: '#4aa8ff', bg: '#0f1117', bgDeep: '#090b10', panel: '#161a24', panel2: '#1c2130', line: '#272d3d', text: '#e8ecf6', muted: '#929bb2', surface: '#141821' },
+    sunset:   { accent: '#ff8a5b', accent2: '#ff5f7a', bg: '#171018', bgDeep: '#100a12', panel: '#241824', panel2: '#2e1d2c', line: '#3e2a3a', text: '#f6ecef', muted: '#c3aeb8', surface: '#1d1420' },
+    forest:   { accent: '#5ce6a8', accent2: '#3ecf8e', bg: '#0d1513', bgDeep: '#08100e', panel: '#162220', panel2: '#1c2d29', line: '#28403a', text: '#e8f5f0', muted: '#96b5a8', surface: '#121d1a' },
+    ocean:    { accent: '#4aa8ff', accent2: '#5ce6ff', bg: '#0c141c', bgDeep: '#070e14', panel: '#15222e', panel2: '#1b2b3a', line: '#274058', text: '#e8f2fb', muted: '#96b1c8', surface: '#111c27' },
+    sakura:   { accent: '#f08ab0', accent2: '#ffb7d0', bg: '#181015', bgDeep: '#110b10', panel: '#261a22', panel2: '#30202a', line: '#432e3a', text: '#f7eef2', muted: '#c7aeb9', surface: '#1d141a' },
+    lighthouse:{accent: '#f7c86a', accent2: '#7cc8ff', bg: '#11141b', bgDeep: '#0a0d13', panel: '#1a1f2a', panel2: '#222836', line: '#31394c', text: '#f2f2ea', muted: '#b0b6c6', surface: '#151a24' },
+    glow:     { accent: '#a07cff', accent2: '#5ce6ff', bg: '#100f1a', bgDeep: '#0a0912', panel: '#1a1830', panel2: '#221f3d', line: '#342f58', text: '#efedfa', muted: '#a8a2c8', surface: '#15132a' }
+  };
+
+  const WALLPAPERS = {
+    mountains: { bg: 'radial-gradient(ellipse at 50% 0%, #202d5a 0%, #0f1320 55%, #090b10 100%)', overlay: '' },
+    space: { bg: 'radial-gradient(ellipse at 30% 30%, #2a1855 0%, #100d22 45%, #070812 100%)', overlay: '' },
+    forestSunset: { bg: 'linear-gradient(180deg, #7a3a2a 0%, #c86a3a 35%, #2a1a14 70%, #120e0c 100%)', overlay: '' },
+    aurora: { bg: 'linear-gradient(180deg, #071a1e 0%, #0a1a22 45%, #050c12 100%)', overlay: 'radial-gradient(ellipse 80% 40% at 50% 25%, rgba(78,242,176,0.16), transparent 70%), radial-gradient(ellipse 60% 35% at 60% 35%, rgba(90,200,255,0.12), transparent 70%)' },
+    minimal: { bg: 'linear-gradient(145deg, #1b1e26 0%, #0d0f14 100%)', overlay: '' }
+  };
+
+  function loadAppearance() {
+    try {
+      const raw = localStorage.getItem(APPEARANCE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return Object.assign({}, APPEARANCE_DEFAULTS, parsed || {});
+    } catch (e) { return Object.assign({}, APPEARANCE_DEFAULTS); }
+  }
+
+  let appearance = loadAppearance();
+
+  function saveAppearance() {
+    try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch (e) {}
+    if (api.broadcastPrefs) api.broadcastPrefs({ appearance: appearance });
+  }
+
+  function getActiveTheme() {
+    if (appearance.theme === 'custom') {
+      return {
+        accent: appearance.customColor1 || '#7c6cff',
+        accent2: appearance.customColor2 || '#4aa8ff',
+        bg: '#0f1117', bgDeep: '#090b10', panel: '#161a24', panel2: '#1c2130', line: '#272d3d', text: '#e8ecf6', muted: '#929bb2', surface: '#141821'
+      };
+    }
+    return THEMES[appearance.theme] || THEMES.midnight;
+  }
+
+  function hexToRgb(hex) {
+    const m = String(hex || '').trim().match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
+    if (!m) return null;
+    return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
+  }
+  function mix(hex, white, alpha) {
+    const c = hexToRgb(hex) || { r: 124, g: 108, b: 255 };
+    const r = Math.round(c.r + (255 - c.r) * white);
+    const g = Math.round(c.g + (255 - c.g) * white);
+    const b = Math.round(c.b + (255 - c.b) * white);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  function applyAppearance() {
+    const t = getActiveTheme();
+    const root = document.documentElement.style;
+    root.setProperty('--accent', t.accent);
+    root.setProperty('--accent-2', t.accent2);
+    root.setProperty('--bg', t.bg);
+    root.setProperty('--bg-deep', t.bgDeep);
+    root.setProperty('--panel', t.panel);
+    root.setProperty('--panel-2', t.panel2);
+    root.setProperty('--line', t.line);
+    root.setProperty('--text', t.text);
+    root.setProperty('--muted', t.muted);
+
+    // app background with wallpaper
+    let bgCss = `radial-gradient(900px 480px at 82% -12%, ${mix(t.accent,0,0.16)}, transparent 62%), radial-gradient(700px 420px at -8% 108%, ${mix(t.accent2,0,0.10)}, transparent 60%), ${t.bg}`;
+    if (appearance.wallpaper === 'custom' && appearance.customWallpaper) {
+      bgCss = `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url("${appearance.customWallpaper}") center / cover no-repeat`;
+    } else {
+      const w = WALLPAPERS[appearance.wallpaper] || WALLPAPERS.mountains;
+      const overlay = w.overlay ? w.overlay + ', ' : '';
+      bgCss = `radial-gradient(900px 480px at 82% -12%, ${mix(t.accent,0,0.14)}, transparent 62%), ${overlay}${w.bg}`;
+    }
+    appShell.style.background = bgCss;
+    appShell.style.backgroundColor = t.bg;
+
+    appShell.classList.toggle('game-mode', appearance.mode === 'game');
+    appShell.classList.toggle('lite-ui', !!appearance.lite);
+    appShell.classList.toggle('compact-ui', !!appearance.compact);
+    appShell.classList.toggle('no-animations', appearance.animations === false);
+    appShell.dataset.contour = appearance.contour || 'cut';
+    appShell.dataset.contourIntensity = appearance.contourIntensity || 'thin';
+
+    // Sidebar visibility (appearance overrides)
+    const showSidebar = appearance.showSidebar !== false && readSettings().showSidebar !== false;
+    sidebar.classList.toggle('hidden', !showSidebar);
+    if (api.setSidebarVisible) api.setSidebarVisible(showSidebar);
+
+    // Game mode tab sleeping
+    applyTabSleeping();
+
+    syncAppearanceUI();
+  }
+
+  function applyTabSleeping() {
+    const game = appearance.mode === 'game';
+    let sleepingCount = 0;
+    tabs.forEach((tab) => {
+      const isActive = tab.id === activeTabId;
+      tab.sleeping = game && !isActive;
+      if (tab.sleeping) sleepingCount++;
+      if (tab.contentsId && api.setTabSleeping) {
+        api.setTabSleeping(tab.contentsId, !!tab.sleeping);
+      }
+    });
+    const base = game ? 120 : 24;
+    const perTab = game ? 85 : 18;
+    const lite = appearance.lite ? 35 : 0;
+    const effects = (appearance.effect && appearance.effect !== 'none') ? 0 : 12;
+    const saved = Math.max(10, base + lite + effects + sleepingCount * perTab);
+    try { localStorage.setItem('skeld_ram_saved_v1', String(saved)); } catch (e) {}
+  }
+
+  function setAppearance(patch) {
+    appearance = Object.assign({}, appearance, patch || {});
+    saveAppearance();
+    applyAppearance();
+  }
+
+  function resetAppearance() {
+    appearance = Object.assign({}, APPEARANCE_DEFAULTS);
+    saveAppearance();
+    applyAppearance();
+  }
+
+  function syncAppearanceUI() {
+    const qa = (sel) => Array.from(document.querySelectorAll(sel));
+
+    qa('.ap-segment-btn[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === appearance.mode));
+    qa('.ap-tab[data-ap-tab]').forEach((b) => b.classList.toggle('active', b.dataset.apTab === (appearance._tab || 'themes')));
+    qa('.ap-pane').forEach((p) => p.classList.toggle('active', p.id === 'ap-' + (appearance._tab || 'themes')));
+
+    qa('.theme-card[data-theme]').forEach((c) => c.classList.toggle('active', c.dataset.theme === appearance.theme));
+    const customBox = $('customColorsBox');
+    if (customBox) customBox.classList.toggle('hidden', appearance.theme !== 'custom');
+    const c1 = $('customColor1'); const c2 = $('customColor2');
+    if (c1) c1.value = appearance.customColor1 || '#7c6cff';
+    if (c2) c2.value = appearance.customColor2 || '#4aa8ff';
+    const c1h = $('customColor1Hex'); const c2h = $('customColor2Hex');
+    if (c1h) c1h.textContent = (appearance.customColor1 || '#7c6cff').toUpperCase();
+    if (c2h) c2h.textContent = (appearance.customColor2 || '#4aa8ff').toUpperCase();
+    const grad = document.getElementById('c1');
+    if (grad) {
+      const stops = grad.querySelectorAll('stop');
+      if (stops[0]) stops[0].setAttribute('stop-color', appearance.customColor1 || '#7c6cff');
+      if (stops[1]) stops[1].setAttribute('stop-color', appearance.customColor2 || '#4aa8ff');
+    }
+
+    qa('.wall-card[data-wall]').forEach((c) => c.classList.toggle('active', c.dataset.wall === appearance.wallpaper));
+    const wName = $('wallCurrentName');
+    if (wName) {
+      if (appearance.wallpaper === 'custom' && appearance.customWallpaperName) wName.textContent = 'Файл: ' + appearance.customWallpaperName;
+      else if (appearance.wallpaper === 'custom' && appearance.customWallpaper) wName.textContent = 'Свои обои применены';
+      else wName.textContent = 'Свои обои не выбраны';
+    }
+    const wUrl = $('wallUrlInput');
+    if (wUrl && document.activeElement !== wUrl) {
+      const v = (appearance.wallpaper === 'custom' && /^https?:\/\//i.test(appearance.customWallpaper) && !String(appearance.customWallpaper).startsWith('data:')) ? appearance.customWallpaper : '';
+      if (!wUrl.value || appearance.wallpaper !== 'custom') wUrl.value = v;
+    }
+
+    qa('.effect-btn[data-effect]').forEach((b) => b.classList.toggle('active', b.dataset.effect === appearance.effect));
+    qa('.contour-card[data-contour]').forEach((c) => c.classList.toggle('active', c.dataset.contour === appearance.contour));
+    qa('.effect-btn[data-intensity]').forEach((b) => b.classList.toggle('active', b.dataset.intensity === appearance.contourIntensity));
+
+    const setCheck = (id, val) => { const el = $(id); if (el) el.checked = !!val; };
+    setCheck('wClock', appearance.showClock);
+    setCheck('wLinks', appearance.showQuickLinks);
+    setCheck('wNotes', appearance.showNotesWidget);
+    setCheck('wRam', appearance.showRamWidget);
+    setCheck('dGreeting', appearance.greeting);
+    setCheck('dLogo', appearance.showLogo);
+    setCheck('dTileLabels', appearance.showTileLabels);
+    setCheck('dCompact', appearance.compact);
+    setCheck('dSidebar', appearance.showSidebar);
+    setCheck('dAnimations', appearance.animations);
+    setCheck('dLite', appearance.lite);
+
+    const dens = $('bgDensity'); const densV = $('bgDensityVal');
+    if (dens) { dens.value = String(appearance.bgDensity); dens.style.setProperty('--range-pct', appearance.bgDensity + '%'); }
+    if (densV) densV.textContent = appearance.bgDensity + '%';
+    const ts = $('tileSize'); const tsV = $('tileSizeVal');
+    if (ts) { ts.value = String(appearance.tileSize); const pct = ((appearance.tileSize - 40) / 40 * 100); ts.style.setProperty('--range-pct', pct + '%'); }
+    if (tsV) tsV.textContent = appearance.tileSize + 'px';
+
+    const font = $('dFont'); if (font) font.value = appearance.font || 'system';
+    const spos = $('dSearchPos'); if (spos) spos.value = appearance.searchPos || 'center';
+  }
+
+  function initAppearancePanel() {
+    const panel = $('appearancePanel');
+    const btn = $('btnAppearance');
+    const close = $('appearanceClose');
+    if (!panel) return;
+
+    function openAppearance() {
+      panel.classList.remove('hidden');
+      panel.classList.add('open');
+      if (btn) btn.classList.add('active');
+      syncAppearanceUI();
+    }
+    function closeAppearance() {
+      panel.classList.add('hidden');
+      panel.classList.remove('open');
+      if (btn) btn.classList.remove('active');
+    }
+    function toggleAppearance() {
+      if (panel.classList.contains('hidden')) openAppearance(); else closeAppearance();
+    }
+
+    if (btn) btn.addEventListener('click', (e) => { e.stopPropagation(); toggleAppearance(); });
+    if (close) close.addEventListener('click', closeAppearance);
+
+    document.addEventListener('click', (e) => {
+      if (panel.classList.contains('hidden')) return;
+      if (panel.contains(e.target)) return;
+      if (btn && btn.contains(e.target)) return;
+      closeAppearance();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.classList.contains('hidden')) closeAppearance();
+    });
+
+    document.querySelectorAll('.ap-tab[data-ap-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => { appearance._tab = tab.dataset.apTab; syncAppearanceUI(); });
+    });
+
+    document.querySelectorAll('.ap-segment-btn[data-mode]').forEach((b) => {
+      b.addEventListener('click', () => setAppearance({ mode: b.dataset.mode }));
+    });
+
+    document.querySelectorAll('.theme-card[data-theme]').forEach((card) => {
+      card.addEventListener('click', () => setAppearance({ theme: card.dataset.theme }));
+    });
+    const c1 = $('customColor1');
+    const c2 = $('customColor2');
+    if (c1) c1.addEventListener('input', () => setAppearance({ customColor1: c1.value, theme: 'custom' }));
+    if (c2) c2.addEventListener('input', () => setAppearance({ customColor2: c2.value, theme: 'custom' }));
+
+    document.querySelectorAll('.wall-card[data-wall]').forEach((card) => {
+      card.addEventListener('click', () => setAppearance({ wallpaper: card.dataset.wall }));
+    });
+    const wallFile = $('wallFileInput');
+    if (wallFile) wallFile.addEventListener('change', () => {
+      const file = wallFile.files && wallFile.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        if (!dataUrl.startsWith('data:image/')) return;
+        setAppearance({ wallpaper: 'custom', customWallpaper: dataUrl, customWallpaperName: file.name || 'image' });
+      };
+      reader.readAsDataURL(file);
+      wallFile.value = '';
+    });
+    const wallApply = $('wallUrlApply');
+    if (wallApply) wallApply.addEventListener('click', () => {
+      const input = $('wallUrlInput');
+      const val = String((input && input.value) || '').trim();
+      if (!/^https?:\/\//i.test(val)) {
+        if (input) { input.focus(); input.style.borderColor = '#ff6470'; setTimeout(() => { input.style.borderColor = ''; }, 800); }
+        return;
+      }
+      setAppearance({ wallpaper: 'custom', customWallpaper: val, customWallpaperName: '' });
+    });
+    const wallClear = $('wallClear');
+    if (wallClear) wallClear.addEventListener('click', () => {
+      setAppearance({ wallpaper: 'mountains', customWallpaper: '', customWallpaperName: '' });
+      const input = $('wallUrlInput');
+      if (input) input.value = '';
+    });
+
+    document.querySelectorAll('.effect-btn[data-effect]').forEach((b) => {
+      b.addEventListener('click', () => setAppearance({ effect: b.dataset.effect }));
+    });
+
+    document.querySelectorAll('.contour-card[data-contour]').forEach((c) => {
+      c.addEventListener('click', () => setAppearance({ contour: c.dataset.contour }));
+    });
+    document.querySelectorAll('.effect-btn[data-intensity]').forEach((b) => {
+      b.addEventListener('click', () => setAppearance({ contourIntensity: b.dataset.intensity }));
+    });
+
+    const bindCheck = (id, key) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('change', () => { const p = {}; p[key] = el.checked; setAppearance(p); });
+    };
+    const bindCheckSync = (id, key, legacyKey) => {
+      const el = $(id); if (!el) return;
+      el.addEventListener('change', () => {
+        const patch = {}; patch[key] = el.checked;
+        setAppearance(patch);
+        if (legacyKey) {
+          try {
+            const st = readSettings();
+            st[legacyKey] = el.checked;
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(st));
+            if (api.broadcastPrefs) api.broadcastPrefs(st);
+          } catch (e) {}
+        }
+      });
+    };
+    bindCheckSync('wClock', 'showClock', 'showClock');
+    bindCheckSync('wLinks', 'showQuickLinks', 'showTiles');
+    bindCheck('wNotes', 'showNotesWidget');
+    bindCheck('wRam', 'showRamWidget');
+
+    bindCheck('dGreeting', 'greeting');
+    bindCheck('dLogo', 'showLogo');
+    bindCheck('dTileLabels', 'showTileLabels');
+    bindCheck('dCompact', 'compact');
+    const dSidebar = $('dSidebar');
+    if (dSidebar) dSidebar.addEventListener('change', () => {
+      setAppearance({ showSidebar: dSidebar.checked });
+      try {
+        const st = readSettings();
+        st.showSidebar = dSidebar.checked;
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(st));
+        if (api.broadcastPrefs) api.broadcastPrefs(st);
+      } catch (e) {}
+    });
+    bindCheck('dAnimations', 'animations');
+    bindCheck('dLite', 'lite');
+
+    const dens = $('bgDensity');
+    if (dens) dens.addEventListener('input', () => setAppearance({ bgDensity: Number(dens.value) }));
+    const ts = $('tileSize');
+    if (ts) ts.addEventListener('input', () => setAppearance({ tileSize: Number(ts.value) }));
+    const font = $('dFont');
+    if (font) font.addEventListener('change', () => setAppearance({ font: font.value }));
+    const spos = $('dSearchPos');
+    if (spos) spos.addEventListener('change', () => setAppearance({ searchPos: spos.value }));
+
+    const resetBtn = $('resetAppearance');
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      if (!confirm('Сбросить все настройки оформления')) return;
+      resetAppearance();
+      const input = $('wallUrlInput');
+      if (input) input.value = '';
+    });
+
+    const previewGreeting = $('previewGreeting');
+    if (previewGreeting) previewGreeting.addEventListener('click', showGreeting);
+
+    syncAppearanceUI();
+  }
+
+  function showGreeting() {
+    let overlay = document.getElementById('greetingOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'greetingOverlay';
+      overlay.className = 'greeting-overlay';
+      overlay.innerHTML =
+        '<div class="greeting-card">' +
+          '<div class="greeting-badge">Skeld Browser</div>' +
+          '<h2 class="greeting-title">С возвращением</h2>' +
+          '<p class="greeting-text">Ваш браузер готов к работе. Всё быстро, спокойно и под вашим контролем.</p>' +
+          '<button class="greeting-btn" id="greetingClose">Начать</button>' +
+        '</div>';
+      document.body.appendChild(overlay);
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) hideGreeting(); });
+      const btn = overlay.querySelector('#greetingClose');
+      if (btn) btn.addEventListener('click', hideGreeting);
+    }
+    overlay.classList.add('show');
+    requestAnimationFrame(() => overlay.classList.add('visible'));
+  }
+  function hideGreeting() {
+    const overlay = document.getElementById('greetingOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('visible');
+    setTimeout(() => overlay.classList.remove('show'), 220);
+  }
+
   function renderTabs() {
     tabsList.innerHTML = '';
     tabs.forEach((tab) => {
@@ -208,6 +623,7 @@
         if (api.registerWebview) api.registerWebview(tab.id, tab.contentsId);
       } catch (e) {}
       sendPageState(tab);
+      applyTabSleeping();
     });
     wv.addEventListener('did-navigate', (e) => { tab.url = e.url || tab.url; onNavigated(tab); sendPageState(tab); });
     wv.addEventListener('did-navigate-in-page', (e) => { tab.url = e.url || tab.url; onNavigated(tab); sendPageState(tab); });
@@ -239,6 +655,7 @@
     tabs.forEach((t) => t.webview.classList.toggle('active', t.id === id));
     renderTabs();
     hideSuggestions();
+    applyTabSleeping();
     try { tab.webview.focus(); } catch (e) {}
   }
 
@@ -580,10 +997,20 @@
     }).catch(() => {});
   }
   applyEngine();
+  applyAppearance();
+  // Передаём оформление во все вкладки: у webview свой localStorage.
+  if (api.broadcastPrefs) api.broadcastPrefs({ appearance: appearance });
+  initAppearancePanel();
   renderBookmarks();
   renderHistory();
   renderTabs();
 
   const initial = new URLSearchParams(location.search).get('open');
   createTab(initial || newTabUrl);
+
+  // greeting on launch
+  if (appearance.greeting && !sessionStorage.getItem('skeld_greeted')) {
+    sessionStorage.setItem('skeld_greeted', '1');
+    setTimeout(showGreeting, 450);
+  }
 })();

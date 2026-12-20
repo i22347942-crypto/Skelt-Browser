@@ -67,7 +67,7 @@
     .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 13px; width: min(650px, 92%); margin-top: 6px; }
     .tile { position: relative; width: 104px; padding: 16px 8px 12px; border: 1px solid var(--edge); border-radius: 13px; background: var(--panel); color: var(--text); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
     .tile:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .24); }
-    .tile-icon { width: 46px; height: 46px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #4f46e5, #2563eb); }
+    .tile-icon { width: var(--tile-icon-size, 46px); height: var(--tile-icon-size, 46px); border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
     .tile-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); }
     .tile-del { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: rgba(10, 12, 20, .9); color: #c9d0e2; opacity: .65; transition: opacity .12s ease; z-index: 2; }
     .tile:hover .tile-del { opacity: 1; }
@@ -131,6 +131,106 @@
     html.skeld-site-active #starfield,
     html.skeld-site-active canvas#starCanvas,
     html.skeld-site-active .crew { display: none !important; }
+
+    /* Notes widget */
+    .notes-widget {
+      position: absolute; right: 28px; bottom: 68px; z-index: 4;
+      width: min(280px, calc(100vw - 56px));
+      padding: 12px;
+      border: 1px solid var(--edge); border-radius: 14px;
+      background: rgba(22,26,36,0.78);
+      backdrop-filter: blur(10px);
+    }
+    .nw-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .nw-title { font-size: 12px; font-weight: 600; color: #e8ecf6; }
+    .nw-status { font-size: 10px; color: var(--muted); }
+    .nw-area {
+      width: 100%; min-height: 92px; max-height: 180px; resize: vertical;
+      padding: 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
+      background: rgba(0,0,0,0.2); color: var(--text); font-size: 12px; line-height: 1.55;
+      outline: none; user-select: text;
+    }
+    .nw-area:focus { border-color: rgba(124,108,255,0.55); }
+
+    /* RAM widget */
+    .ram-widget {
+      position: absolute; left: 28px; bottom: 92px; z-index: 4;
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 10px 14px;
+      border: 1px solid var(--edge); border-radius: 12px;
+      background: rgba(22,26,36,0.78); backdrop-filter: blur(10px);
+    }
+    .rw-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      display: grid; place-items: center;
+      background: rgba(124,108,255,0.16); color: #cfc8ff;
+    }
+    .rw-icon svg { width: 18px; height: 18px; }
+    .rw-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .rw-value { font-size: 13px; color: #eef1f8; font-weight: 600; }
+    .rw-value span { color: #9ee7c0; font-variant-numeric: tabular-nums; }
+
+    /* Snow effect */
+    .snowflake {
+      position: absolute; top: -10px; border-radius: 50%;
+      background: rgba(255,255,255,0.9);
+      box-shadow: 0 0 6px rgba(255,255,255,0.35);
+      animation: snowFall linear infinite;
+    }
+    @keyframes snowFall {
+      0% { transform: translateY(-10px) translateX(0); }
+      100% { transform: translateY(110vh) translateX(24px); }
+    }
+
+    /* Contour shapes */
+    body[data-contour="soft"] .search { border-radius: 16px; }
+    body[data-contour="soft"] .tile { border-radius: 16px; }
+    body[data-contour="soft"] .tile-icon { border-radius: 14px; }
+    body[data-contour="square"] .search { border-radius: 4px; }
+    body[data-contour="square"] .tile { border-radius: 4px; }
+    body[data-contour="square"] .tile-icon { border-radius: 4px; }
+    body[data-contour="capsule"] .search { border-radius: 999px; }
+    body[data-contour="capsule"] .tile { border-radius: 24px; }
+    body[data-contour="capsule"] .tile-icon { border-radius: 999px; }
+    body[data-contour="cut"] .search, body[data-contour="cut"] .tile { border-radius: 0; clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+    body[data-contour="cut"] .tile-icon { border-radius: 0; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+    body[data-contour="blade"] .search, body[data-contour="blade"] .tile { border-radius: 0; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+    body[data-contour="blade"] .tile-icon { border-radius: 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+    body[data-contour="leaf"] .search { border-radius: 24px 6px 24px 6px; }
+    body[data-contour="leaf"] .tile { border-radius: 22px 6px 22px 6px; }
+    body[data-contour="leaf"] .tile-icon { border-radius: 16px 4px 16px 4px; }
+    body[data-contour="arch"] .search { border-radius: 22px 22px 8px 8px; }
+    body[data-contour="arch"] .tile { border-radius: 20px 20px 8px 8px; }
+    body[data-contour="arch"] .tile-icon { border-radius: 14px 14px 6px 6px; }
+    body[data-contour="ticket"] .search, body[data-contour="ticket"] .tile { border-radius: 10px; }
+    body[data-contour="ticket"] .tile-icon { border-radius: 10px; }
+    body[data-contour="chip"] .search, body[data-contour="chip"] .tile { border-radius: 4px; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
+    body[data-contour="chip"] .tile-icon { border-radius: 4px; clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+    body[data-contour="orbit"] .search { border-radius: 999px; }
+    body[data-contour="orbit"] .tile { border-radius: 28px; }
+    body[data-contour="orbit"] .tile-icon { border-radius: 999px; }
+    body[data-contour="shield"] .search { border-radius: 14px 14px 22px 22px; }
+    body[data-contour="shield"] .tile { border-radius: 12px 12px 22px 22px; clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%); padding-bottom: 18px; }
+    body[data-contour="shield"] .tile-icon { border-radius: 10px 10px 16px 16px; }
+    body[data-contour="facet"] .search, body[data-contour="facet"] .tile { border-radius: 0; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); }
+    body[data-contour="facet"] .tile-icon { border-radius: 0; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
+
+    /* contour intensity */
+    body[data-contour-intensity="thin"] .search { box-shadow: 0 0 0 1px rgba(124,108,255,0.18); }
+    body[data-contour-intensity="neon"] .search { box-shadow: 0 0 0 1px rgba(124,108,255,0.55), 0 0 24px rgba(124,108,255,0.22); }
+    body[data-contour-intensity="thin"] .tile:hover { box-shadow: 0 0 0 1px rgba(124,108,255,0.18); }
+    body[data-contour-intensity="neon"] .tile:hover { box-shadow: 0 0 0 1px rgba(124,108,255,0.5), 0 0 22px rgba(124,108,255,0.18); }
+
+    .search-top .content { justify-content: flex-start; padding-top: 110px; }
+    body.compact-ui .tile { width: 96px; padding: 12px 6px 10px; }
+    body.compact-ui .brand { letter-spacing: 5px; }
+    body.lite-ui * { backdrop-filter: none !important; }
+    body.no-animations *, body.no-animations *::before, body.no-animations *::after { animation: none !important; transition: none !important; }
+
+    @media (max-width: 700px) {
+      .notes-widget { right: 14px; left: 14px; width: auto; bottom: 120px; }
+      .ram-widget { left: 14px; bottom: 74px; }
+    }
   </style>
 </head>
 <body>
@@ -161,16 +261,35 @@
       <div class="tiles" id="tilesRow"></div>
     </div>
 
-    <div class="clock" id="clock">
+        <div class="clock" id="clock">
       <div class="clock-time" id="clockTime">00:00</div>
       <div class="clock-date" id="clockDate"></div>
     </div>
-    <div class="newyear hidden" id="newyearPanel">🎄 До Нового года <span id="newyearDays">...</span> дней</div>
+
+    <div class="notes-widget hidden" id="notesWidget">
+      <div class="nw-head">
+        <span class="nw-title">Заметки</span>
+        <span class="nw-status" id="nwStatus">локально</span>
+      </div>
+      <textarea class="nw-area" id="nwArea" placeholder="Ваши заметки..." spellcheck="false"></textarea>
+    </div>
+
+    <div class="ram-widget hidden" id="ramWidget">
+      <div class="rw-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+      </div>
+      <div class="rw-text">
+        <div class="rw-label">Экономия ОЗУ</div>
+        <div class="rw-value"><span id="ramSavedValue">0</span> МБ памяти</div>
+      </div>
+    </div>
+
+    <div class="newyear hidden" id="newyearPanel">До Нового года <span id="newyearDays">...</span> дн.</div>
   </div>
 
   <div class="settings" id="settingsShell" style="display:none">
     <nav class="settings-nav">
-      <h1>NASTROYKI</h1>
+      <h1>Настройки</h1>
       <button class="active" data-section="general">Основные и поиск</button>
       <button data-section="homepage">Главная страница</button>
       <button data-section="appearance">Внешний вид</button>

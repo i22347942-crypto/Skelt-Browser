@@ -22,6 +22,63 @@
     adblock: true
   };
 
+  const APPEARANCE_KEY = 'skeld_appearance_v1';
+  const APPEARANCE_DEFAULTS = {
+    mode: 'normal',
+    theme: 'midnight',
+    customColor1: '#7c6cff',
+    customColor2: '#4aa8ff',
+    wallpaper: 'mountains',
+    customWallpaper: '',
+    customWallpaperName: '',
+    effect: 'none',
+    contour: 'cut',
+    contourIntensity: 'thin',
+    showClock: true,
+    showQuickLinks: true,
+    showNotesWidget: false,
+    showRamWidget: false,
+    greeting: true,
+    bgDensity: 60,
+    tileSize: 56,
+    font: 'system',
+    searchPos: 'center',
+    showLogo: true,
+    showTileLabels: true,
+    compact: false,
+    showSidebar: true,
+    animations: true,
+    lite: false
+  };
+  const THEMES = {
+    midnight: { accent: '#7c6cff', accent2: '#4aa8ff', bg: '#0f1117', panel: '#161a24' },
+    sunset:   { accent: '#ff8a5b', accent2: '#ff5f7a', bg: '#171018', panel: '#241824' },
+    forest:   { accent: '#5ce6a8', accent2: '#3ecf8e', bg: '#0d1513', panel: '#162220' },
+    ocean:    { accent: '#4aa8ff', accent2: '#5ce6ff', bg: '#0c141c', panel: '#15222e' },
+    sakura:   { accent: '#f08ab0', accent2: '#ffb7d0', bg: '#181015', panel: '#261a22' },
+    lighthouse:{accent: '#f7c86a', accent2: '#7cc8ff', bg: '#11141b', panel: '#1a1f2a' },
+    glow:     { accent: '#a07cff', accent2: '#5ce6ff', bg: '#100f1a', panel: '#1a1830' }
+  };
+  const WALLPAPERS = {
+    mountains: 'radial-gradient(ellipse at 50% 0%, #202d5a 0%, #0f1320 55%, #090b10 100%)',
+    space: 'radial-gradient(ellipse at 30% 30%, #2a1855 0%, #100d22 45%, #070812 100%)',
+    forestSunset: 'linear-gradient(180deg, #7a3a2a 0%, #c86a3a 35%, #2a1a14 70%, #120e0c 100%)',
+    aurora: 'radial-gradient(ellipse 80% 40% at 50% 25%, rgba(78,242,176,0.16), transparent 70%), radial-gradient(ellipse 60% 35% at 60% 35%, rgba(90,200,255,0.12), transparent 70%), linear-gradient(180deg, #071a1e 0%, #0a1a22 45%, #050c12 100%)',
+    minimal: 'linear-gradient(145deg, #1b1e26 0%, #0d0f14 100%)'
+  };
+
+  function loadAppearance() {
+    try {
+      const raw = localStorage.getItem(APPEARANCE_KEY);
+      return Object.assign({}, APPEARANCE_DEFAULTS, raw ? JSON.parse(raw) : {});
+    } catch (e) { return Object.assign({}, APPEARANCE_DEFAULTS); }
+  }
+  function saveAppearance(next) {
+    try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next)); } catch (e) {}
+    if (api.broadcastPrefs) api.broadcastPrefs({ appearance: next });
+  }
+  let appearance = loadAppearance();
+
   const ENGINES = {
     yandex: 'https://yandex.ru/search/?text=',
     google: 'https://www.google.com/search?q=',
@@ -89,12 +146,24 @@
   let settingsOpen = false;
   let startVisible = window.__skeldStartVisible !== false;
 
+  function getThemeAccent() {
+    if (appearance.theme === 'custom') return appearance.customColor1 || '#7c6cff';
+    return (THEMES[appearance.theme] && THEMES[appearance.theme].accent) || ACCENTS[settings.accent] || ACCENTS.indigo;
+  }
+  function getThemeAccent2() {
+    if (appearance.theme === 'custom') return appearance.customColor2 || '#4aa8ff';
+    return (THEMES[appearance.theme] && THEMES[appearance.theme].accent2) || '#4aa8ff';
+  }
+
   function applyAccent() {
-    document.documentElement.style.setProperty('--accent', ACCENTS[settings.accent] || ACCENTS.indigo);
+    const accent = getThemeAccent();
+    const accent2 = getThemeAccent2();
+    document.documentElement.style.setProperty('--accent', accent);
+    document.documentElement.style.setProperty('--accent-2', accent2);
     document.querySelectorAll('.swatch').forEach((s) => {
       s.classList.toggle('active', s.dataset.accent === settings.accent);
     });
-    $('searchGo').style.background = ACCENTS[settings.accent] || ACCENTS.indigo;
+    $('searchGo').style.background = accent;
   }
 
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -118,30 +187,182 @@
   function renderStars() {
     const layer = $('starsLayer');
     layer.innerHTML = '';
-    const enabled = startVisible && settings.showStars !== false;
+    const effect = appearance.effect || (settings.showStars !== false ? 'stars' : 'none');
+    const enabled = startVisible && effect !== 'none' && appearance.showStars !== false;
     layer.style.display = enabled ? 'block' : 'none';
+    layer.className = 'stars effect-' + effect;
     if (!enabled) return;
-    for (let i = 0; i < 42; i++) {
-      const star = document.createElement('div');
-      star.className = 'star';
-      star.style.left = (Math.random() * 100).toFixed(2) + '%';
-      star.style.top = (Math.random() * 100).toFixed(2) + '%';
-      star.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
-      star.style.opacity = (0.2 + Math.random() * 0.5).toFixed(2);
-      layer.appendChild(star);
+    const density = Math.max(0, Math.min(100, Number(appearance.bgDensity ?? 60))) / 100;
+    if (effect === 'stars') {
+      const count = Math.round(18 + density * 50);
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.style.left = (Math.random() * 100).toFixed(2) + '%';
+        star.style.top = (Math.random() * 100).toFixed(2) + '%';
+        star.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
+        star.style.opacity = (0.15 + Math.random() * 0.55).toFixed(2);
+        const size = (1.5 + Math.random() * 2.2).toFixed(1);
+        star.style.width = size + 'px';
+        star.style.height = size + 'px';
+        layer.appendChild(star);
+      }
+    } else if (effect === 'snow') {
+      const count = Math.round(16 + density * 44);
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        const size = (2 + Math.random() * 4).toFixed(1);
+        flake.style.left = (Math.random() * 100).toFixed(2) + '%';
+        flake.style.width = size + 'px';
+        flake.style.height = size + 'px';
+        flake.style.opacity = (0.25 + Math.random() * 0.55).toFixed(2);
+        flake.style.animationDuration = (7 + Math.random() * 10).toFixed(2) + 's';
+        flake.style.animationDelay = (Math.random() * 10).toFixed(2) + 's';
+        layer.appendChild(flake);
+      }
     }
+  }
+
+  function renderNotesWidget() {
+    const w = $('notesWidget');
+    if (!w) return;
+    const show = startVisible && !settingsOpen && appearance.showNotesWidget === true;
+    w.classList.toggle('hidden', !show);
+    if (!show) return;
+    const area = $('nwArea');
+    const status = $('nwStatus');
+    if (area && !area.dataset.bound) {
+      area.dataset.bound = '1';
+      const KEY = 'skeld_notes_v2';
+      try { area.value = localStorage.getItem(KEY) || ''; } catch (e) { area.value = ''; }
+      let t = null;
+      area.addEventListener('input', () => {
+        try { localStorage.setItem(KEY, area.value); } catch (e) {}
+        if (status) status.textContent = 'сохранено';
+        clearTimeout(t);
+        t = setTimeout(() => { if (status) status.textContent = 'локально'; }, 1200);
+      });
+    } else if (area && !area.value) {
+      // ensure loaded
+      try { const v = localStorage.getItem('skeld_notes_v2'); if (v && !area.value) area.value = v; } catch(e) {}
+    }
+  }
+
+  function renderRamWidget() {
+    const w = $('ramWidget');
+    if (!w) return;
+    const show = startVisible && !settingsOpen && appearance.showRamWidget === true;
+    w.classList.toggle('hidden', !show);
+    if (!show) return;
+    const val = $('ramSavedValue');
+    // Estimate: base saved from game-mode sleeping + small baseline from lite/blocked features
+    const base = appearance.mode === 'game' ? 180 : 40;
+    const lite = appearance.lite ? 35 : 0;
+    const effects = (appearance.effect && appearance.effect !== 'none') ? -10 : 15;
+    const total = Math.max(12, base + lite + effects + (appearance.showQuickLinks === false ? 8 : 0) + (appearance.showNotesWidget === false ? 5 : 0));
+    // Animate count up lightly
+    const target = total;
+    if (val) {
+      const current = Number(val.textContent) || 0;
+      if (current === target) return;
+      const start = current;
+      const diff = target - start;
+      const steps = 18;
+      let i = 0;
+      clearInterval(w._ramTimer);
+      w._ramTimer = setInterval(() => {
+        i++;
+        val.textContent = String(Math.round(start + diff * (i / steps)));
+        if (i >= steps) { clearInterval(w._ramTimer); val.textContent = String(target); }
+      }, 20);
+    }
+  }
+
+  function applyAppearance() {
+    const accent = getThemeAccent();
+    const accent2 = getThemeAccent2();
+    const t = (appearance.theme === 'custom')
+      ? { bg: '#0f1117', panel: '#161a24' }
+      : (THEMES[appearance.theme] || THEMES.midnight);
+    const root = document.documentElement.style;
+    root.setProperty('--accent', accent);
+    root.setProperty('--accent-2', accent2);
+    root.setProperty('--bg', t.bg || '#0f1117');
+    root.setProperty('--panel', t.panel || '#161a24');
+
+    // wallpaper
+    const bgEl = document.querySelector('.bg');
+    if (bgEl) {
+      if (appearance.wallpaper === 'custom' && appearance.customWallpaper) {
+        bgEl.style.background = `linear-gradient(rgba(0,0,0,0.32), rgba(0,0,0,0.42)), url("${appearance.customWallpaper}") center / cover no-repeat`;
+      } else {
+        const w = WALLPAPERS[appearance.wallpaper] || WALLPAPERS.mountains;
+        bgEl.style.background = w;
+      }
+      // density dims the overlay
+      const density = Math.max(0, Math.min(100, Number(appearance.bgDensity ?? 60)));
+      bgEl.style.filter = `saturate(${0.7 + density/200}) brightness(${0.75 + density/400})`;
+    }
+
+    // contour shape on search and tiles
+    document.body.dataset.contour = appearance.contour || 'cut';
+    document.body.dataset.contourIntensity = appearance.contourIntensity || 'thin';
+
+    // font
+    const brand = document.querySelector('.brand');
+    if (brand) {
+      const fontMap = {
+        system: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif",
+        inter: "'Inter', 'Segoe UI', Arial, sans-serif",
+        manrope: "'Manrope', 'Segoe UI', Arial, sans-serif",
+        mono: "'JetBrains Mono', Consolas, 'Courier New', monospace"
+      };
+      brand.style.fontFamily = fontMap[appearance.font] || fontMap.system;
+    }
+
+    // search position
+    const content = document.querySelector('.content');
+    if (content) {
+      content.classList.toggle('search-top', appearance.searchPos === 'top');
+    }
+
+    // logo visibility
+    const brandEl = document.querySelector('.brand');
+    if (brandEl) brandEl.style.display = appearance.showLogo === false ? 'none' : '';
+
+    // tile labels
+    document.querySelectorAll('.tile-label').forEach((el) => { el.style.display = appearance.showTileLabels === false ? 'none' : ''; });
+
+    // tile size
+    const size = Math.max(40, Math.min(80, Number(appearance.tileSize || 56)));
+    document.documentElement.style.setProperty('--tile-icon-size', size + 'px');
+
+    // compact
+    document.body.classList.toggle('compact-ui', !!appearance.compact);
+    document.body.classList.toggle('lite-ui', !!appearance.lite);
+    document.body.classList.toggle('no-animations', appearance.animations === false);
+
+    // widgets
+    const clock = $('clock');
+    if (clock) clock.classList.toggle('hidden', !startVisible || appearance.showClock === false);
+    const tiles = $('tilesRow');
+    if (tiles) tiles.classList.toggle('hidden', !startVisible || appearance.showQuickLinks === false);
+
+    renderNotesWidget();
+    renderRamWidget();
+    applyAccent();
   }
 
   function applyVisuals() {
     document.documentElement.classList.toggle('skeld-site-active', !startVisible);
     $('newtabShell').classList.toggle('hidden', !startVisible || settingsOpen);
     $('settingsShell').style.display = startVisible && settingsOpen ? 'flex' : 'none';
-    $('clock').classList.toggle('hidden', !startVisible || settings.showClock === false);
-    $('tilesRow').classList.toggle('hidden', !startVisible || settings.showTiles === false);
     $('newyearPanel').classList.toggle('hidden', !startVisible || settings.showNewYear === false);
     renderStars();
     $('crewFloat').style.display = (!startVisible || settings.showCrew === false) ? 'none' : 'block';
-    applyAccent();
+    applyAppearance();
+    renderTiles();
   }
 
   function loadTiles() {
@@ -189,7 +410,7 @@
     const row = $('tilesRow');
     row.innerHTML = '';
     const hidden = loadHiddenTiles();
-    const builtIn = [
+        const builtIn = [
       { label: 'YouTube', url: 'https://www.youtube.com' },
       { label: 'VK', url: 'https://vk.com' },
       { label: 'Telegram', url: 'https://web.telegram.org' },
@@ -212,7 +433,7 @@
       link.href = item.url;
       link.innerHTML =
         '<div class="tile-icon">' + abbr(item.label) + '</div>' +
-        '<div class="tile-label">' + item.label + '</div>';
+        '<div class="tile-label"' + (appearance.showTileLabels === false ? ' style="display:none"' : '') + '>' + item.label + '</div>';
       link.addEventListener('click', (e) => { e.preventDefault(); window.location.href = item.url; });
 
       // Крестик удаления есть у всех плиток — и встроенных, и добавленных.
@@ -473,12 +694,19 @@
     }).catch(() => {});
   }
 
+    // Синхронизация (если настройки меняются в браузере)
   if (api.onPrefsChanged) {
     api.onPrefsChanged((prefs) => {
       if (!prefs) return;
-      settings = Object.assign({}, settings, prefs);
-      applyVisuals();
-      syncSettings();
+      if (prefs.appearance) {
+        appearance = Object.assign({}, appearance, prefs.appearance);
+        applyVisuals();
+        renderTiles();
+      }
+      const keys = ['engine','accent','showStars','showCrew','showSidebar','showClock','showTiles','showNewYear','startup','homeUrl','adblock'];
+      let changed = false;
+      keys.forEach((k) => { if (prefs[k] !== undefined) { settings[k] = prefs[k]; changed = true; } });
+      if (changed) { applyVisuals(); syncSettings(); }
     });
   }
 

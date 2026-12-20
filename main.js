@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, clipboard, session, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, session, ipcMain, shell, dialog, webContents } = require('electron');
 const path = require('path');
 
 let mainWindow = null;
@@ -6,6 +6,7 @@ let customDownloadsPath = null;
 let adBlockEnabled = true;
 let blockedCount = 0;
 let skeldSession = null;
+let lastPrefs = null;
 
 const chromeUA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -160,6 +161,15 @@ app.on('web-contents-created', (_event, contents) => {
   applyDownloads(contents.session);
   applyCDP(contents);
 
+  // Новые webview должны сразу получить актуальные настройки оформления
+  // (у них отдельный localStorage в partition persist:skeld).
+  if (contents.getType() === 'webview') {
+    contents.on('dom-ready', () => {
+      if (!lastPrefs) return;
+      try { contents.send('prefs:changed', lastPrefs); } catch (e) {}
+    });
+  }
+
   contents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(String(url || ''))) send('tabs:open-url', { url });
     return { action: 'deny' };
@@ -301,7 +311,29 @@ ipcMain.handle('downloads:openFolder', async () => {
   catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
 });
 
-ipcMain.on('prefs:changed', (_e, prefs) => send('prefs:changed', prefs));
+function broadcastPrefs(prefs) {
+  lastPrefs = prefs || null;
+  webContents.getAllWebContents().forEach((wc) => {
+    if (!wc || wc.isDestroyed() || wc.getType() === 'devtools') return;
+    try { wc.send('prefs:changed', lastPrefs); } catch (e) {}
+  });
+}
+ipcMain.on('prefs:changed', (_e, prefs) => broadcastPrefs(prefs));
+
+ipcMain.handle('tabs:setSleeping', (_e, payload) => {
+  const id = Number(payload && payload.contentsId);
+  if (!Number.isFinite(id)) return { ok: false };
+  const wc = webContents.fromId(id);
+  if (!wc || wc.isDestroyed()) return { ok: false };
+  const sleeping = !!(payload && payload.sleeping);
+  try {
+    if (typeof wc.setBackgroundThrottling === 'function') wc.setBackgroundThrottling(true);
+    if (typeof wc.setFrameRate === 'function') wc.setFrameRate(sleeping ? 1 : 60);
+    if (sleeping) { if (typeof wc.setAudioMuted === 'function') wc.setAudioMuted(true); }
+    else { if (typeof wc.setAudioMuted === 'function') wc.setAudioMuted(false); }
+  } catch (e) {}
+  return { ok: true };
+});
 ipcMain.on('ui:sidebar-state', (_e, visible) => send('ui:sidebar', { visible: !!visible }));
 ipcMain.on('window:minimize', () => { if (mainWindow) mainWindow.minimize(); });
 ipcMain.on('window:maximize', () => {

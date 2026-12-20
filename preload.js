@@ -25,6 +25,7 @@ const api = {
   getBlockedCount: () => invoke('settings:getBlockedCount'),
   broadcastPrefs: (prefs) => send('prefs:changed', prefs),
   setSidebarVisible: (visible) => send('ui:sidebar-state', !!visible),
+  setTabSleeping: (contentsId, sleeping) => invoke('tabs:setSleeping', { contentsId, sleeping }),
 
   minimize: () => send('window:minimize'),
   maximize: () => send('window:maximize'),
