@@ -273,6 +273,10 @@ html.skeld-site-active canvas#starCanvas { display: none !important; }
 
 .statusbar { flex-shrink: 0; height: 26px; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: #0d1017; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; z-index: 18; }
 .pill { display: inline-flex; align-items: center; gap: 6px; }
+.pill-btn { border: 0; background: transparent; color: inherit; padding: 0; cursor: pointer; font: inherit; }
+.pill-btn:hover { color: #fff; }
+.pill-btn.on { color: #8ff0c2; }
+.pill-btn.err { color: #ff9aa3; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 7px var(--ok); }
 .spacer { flex: 1; }
 

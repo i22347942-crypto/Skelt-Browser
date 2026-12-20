@@ -911,6 +911,7 @@
   $('btnReload').addEventListener('click', () => { const t = activeTab(); if (t) try { t.webview.reload(); } catch (e) {} });
   $('btnHome').addEventListener('click', () => { if (activeTabId) loadUrlInTab(activeTabId, newTabUrl); else createTab(newTabUrl); });
   $('btnSettings').addEventListener('click', () => createTab(settingsUrl));
+  $('vpnPill').addEventListener('click', () => createTab(settingsUrl));
   $('btnDownloads').addEventListener('click', () => { if (api.openDownloads) api.openDownloads(); });
   $('btnSideToggle').addEventListener('click', () => {
     const hidden = sidebar.classList.toggle('hidden');
@@ -989,7 +990,21 @@
       sidebar.classList.toggle('hidden', !data.visible);
       writeSettings({ showSidebar: !!data.visible });
     });
+    api.on('vpn:changed', updateVpnPill);
   }
+
+  function updateVpnPill(state) {
+    const pill = $('vpnPill');
+    if (!pill || !state) return;
+    const active = !!(state.enabled && state.applied && !state.error);
+    pill.textContent = state.error ? 'VPN: ошибка' : (active ? 'VPN: вкл.' : 'VPN: выкл.');
+    pill.className = 'pill pill-btn' + (state.error ? ' err' : (active ? ' on' : ''));
+    pill.title = active
+      ? 'VPN / прокси подключён: ' + state.protocol.toUpperCase() + ' ' + state.host + ':' + state.port
+      : 'Настроить VPN / прокси';
+  }
+
+  if (api.getVpn) api.getVpn().then(updateVpnPill).catch(() => {});
 
   if (api.getAdblock) {
     api.getAdblock().then((res) => {

@@ -65,6 +65,9 @@
       setDownloadsPath: () => invoke('settings:setDownloadsPath'),
       getVersions: () => invoke('settings:getVersions'),
       getBlockedCount: () => invoke('settings:getBlockedCount'),
+      getVpn: () => invoke('vpn:get'),
+      setVpn: (payload) => invoke('vpn:set', payload || {}),
+      testVpn: () => invoke('vpn:test'),
       broadcastPrefs: (prefs) => send('prefs:changed', prefs),
       onPrefsChanged: (callback) => {
         const listener = (_event, prefs) => { if (typeof callback === 'function') callback(prefs); };

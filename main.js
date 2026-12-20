@@ -1,5 +1,6 @@
-const { app, BrowserWindow, Menu, clipboard, session, ipcMain, shell, dialog, webContents } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, session, ipcMain, shell, dialog, webContents, safeStorage } = require('electron');
 const path = require('path');
+const fs = require('fs');
 
 let mainWindow = null;
 let customDownloadsPath = null;
@@ -7,6 +8,19 @@ let adBlockEnabled = true;
 let blockedCount = 0;
 let skeldSession = null;
 let lastPrefs = null;
+
+// ── Встроенный VPN / прокси ──────────────────────────────────────────────
+const VPN_DEFAULTS = {
+  enabled: false,
+  protocol: 'socks5',
+  host: '',
+  port: '',
+  username: '',
+  password: ''
+};
+let vpnConfig = Object.assign({}, VPN_DEFAULTS);
+let vpnApplied = false;
+let vpnError = null;
 
 const chromeUA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -68,6 +82,111 @@ function applyDownloads(ses) {
   try { ses.setDownloadPath(customDownloadsPath || app.getPath('downloads')); } catch (e) {}
 }
 
+function vpnFile() {
+  return path.join(app.getPath('userData'), 'skeld_vpn_v1.json');
+}
+
+function encodeSecret(value) {
+  const text = String(value || '');
+  if (!text) return '';
+  try {
+    if (safeStorage && safeStorage.isEncryptionAvailable()) {
+      return 'enc:' + safeStorage.encryptString(text).toString('base64');
+    }
+  } catch (e) {}
+  return text;
+}
+
+function decodeSecret(value) {
+  const text = String(value || '');
+  if (text.indexOf('enc:') === 0) {
+    try { return safeStorage.decryptString(Buffer.from(text.slice(4), 'base64')); }
+    catch (e) { return ''; }
+  }
+  return text;
+}
+
+function normalizeVpn(raw) {
+  const src = raw || {};
+  const protocol = ['socks5', 'http'].indexOf(String(src.protocol || '').toLowerCase()) >= 0
+    ? String(src.protocol).toLowerCase() : 'socks5';
+
+  let host = String(src.host || '').trim().replace(/^[a-z0-9+.-]+:\/\//i, '');
+  const at = host.lastIndexOf('@');
+  if (at >= 0) host = host.slice(at + 1);
+  host = host.split('/')[0].split('?')[0].split('#')[0].replace(/:\d+$/, '');
+
+  const port = String(src.port || '').trim();
+  const validPort = /^\d{1,5}$/.test(port) && Number(port) > 0 && Number(port) <= 65535;
+
+  return {
+    enabled: !!src.enabled,
+    protocol,
+    host,
+    port: validPort ? String(Number(port)) : '',
+    username: String(src.username || ''),
+    password: String(src.password || '')
+  };
+}
+
+function loadVpnConfig() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(vpnFile(), 'utf8'));
+    const cfg = normalizeVpn(raw);
+    cfg.password = decodeSecret(raw.password);
+    return cfg;
+  } catch (e) { return Object.assign({}, VPN_DEFAULTS); }
+}
+
+function saveVpnConfig(next) {
+  const cfg = normalizeVpn(next);
+  const stored = Object.assign({}, cfg, { password: encodeSecret(cfg.password) });
+  try { fs.writeFileSync(vpnFile(), JSON.stringify(stored, null, 2), 'utf8'); } catch (e) {}
+  vpnConfig = cfg;
+}
+
+function vpnState() {
+  return Object.assign({}, vpnConfig, {
+    password: '',
+    hasPassword: !!vpnConfig.password,
+    applied: vpnApplied,
+    error: vpnError
+  });
+}
+
+function vpnProxyRules(cfg) {
+  const auth = cfg.username
+    ? encodeURIComponent(cfg.username) + ':' + encodeURIComponent(cfg.password) + '@'
+    : '';
+  const endpoint = auth + cfg.host + ':' + cfg.port;
+  if (cfg.protocol === 'socks5') return 'socks5=' + endpoint;
+  return 'http=' + endpoint + ';https=' + endpoint + ';ftp=' + endpoint;
+}
+
+async function applyVpn() {
+  let config;
+  if (!vpnConfig.enabled || !vpnConfig.host || !vpnConfig.port) {
+    config = { mode: 'direct' };
+  } else {
+    config = {
+      mode: 'fixed_servers',
+      proxyRules: vpnProxyRules(vpnConfig),
+      proxyBypassRules: 'localhost,127.0.0.1,::1,*.local'
+    };
+  }
+  const sessions = new Set([session.defaultSession]);
+  if (skeldSession) sessions.add(skeldSession);
+  try { session.getAllSessions().forEach((s) => sessions.add(s)); } catch (e) {}
+  vpnError = null;
+  for (const ses of sessions) {
+    try { await ses.setProxy(config); }
+    catch (e) { vpnError = String(e && e.message ? e.message : e); }
+  }
+  vpnApplied = !vpnError && vpnConfig.enabled && !!vpnConfig.host && !!vpnConfig.port;
+  broadcastVpn();
+  return vpnState();
+}
+
 // Единая постоянная сессия для всех вкладок: куки, логин YouTube/Google,
 // история просмотров и рекомендации хранятся на диске в
 // app.getPath('userData')/Partitions/skeld и не сбрасываются при закрытии вкладок.
@@ -104,6 +223,14 @@ function send(channel, payload) {
   if (mainWindow && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
     mainWindow.webContents.send(channel, payload);
   }
+}
+
+function broadcastVpn() {
+  const state = vpnState();
+  webContents.getAllWebContents().forEach((wc) => {
+    if (!wc || wc.isDestroyed() || wc.getType() === 'devtools') return;
+    try { wc.send('vpn:changed', state); } catch (e) {}
+  });
 }
 
 function localUrl(name) {
@@ -320,6 +447,29 @@ function broadcastPrefs(prefs) {
 }
 ipcMain.on('prefs:changed', (_e, prefs) => broadcastPrefs(prefs));
 
+ipcMain.handle('vpn:get', () => vpnState());
+ipcMain.handle('vpn:set', async (_e, payload) => {
+  const next = normalizeVpn(payload);
+  if (payload && payload.clearPassword) next.password = '';
+  else if (payload && payload.password === '' && vpnConfig.password) next.password = vpnConfig.password;
+  if (next.enabled && (!next.host || !next.port)) {
+    return { ok: false, error: 'Укажите адрес сервера и порт', state: vpnState() };
+  }
+  saveVpnConfig(next);
+  const state = await applyVpn();
+  return { ok: !state.error, error: state.error, state: state };
+});
+ipcMain.handle('vpn:test', async () => {
+  try {
+    const res = await session.defaultSession.fetch('https://api.ipify.org?format=json', { timeout: 15000 });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    return { ok: true, ip: String(data.ip || '') };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message ? e.message : e) };
+  }
+});
+
 ipcMain.handle('tabs:setSleeping', (_e, payload) => {
   const id = Number(payload && payload.contentsId);
   if (!Number.isFinite(id)) return { ok: false };
@@ -346,13 +496,15 @@ ipcMain.on('window:fullscreen', () => {
   mainWindow.setFullScreen(!mainWindow.isFullScreen());
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   app.userAgentFallback = chromeUA;
   setUA(session.defaultSession);
   applyAdBlock(session.defaultSession);
   applyDownloads(session.defaultSession);
   initSkeldSession();
+  vpnConfig = loadVpnConfig();
   createWindow();
+  await applyVpn();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 

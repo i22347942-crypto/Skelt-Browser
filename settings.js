@@ -151,6 +151,101 @@
     }).catch(() => {});
   }
 
+  // ── Встроенный VPN / прокси ─────────────────────────────────────────────
+  const vpn = {
+    enabled: $('vpnEnabled'),
+    protocol: $('vpnProtocol'),
+    host: $('vpnHost'),
+    port: $('vpnPort'),
+    username: $('vpnUsername'),
+    password: $('vpnPassword'),
+    status: $('vpnStatus'),
+    note: $('vpnNote'),
+    save: $('vpnSave'),
+    test: $('vpnTest'),
+    clear: $('vpnClearPassword')
+  };
+  let vpnSaved = null;
+
+  function vpnNote(text, kind) {
+    vpn.note.textContent = text;
+    vpn.note.className = 'vpn-note' + (kind ? ' ' + kind : '');
+  }
+
+  function renderVpn(state) {
+    if (!state) return;
+    vpnSaved = state;
+    vpn.enabled.checked = !!state.enabled;
+    vpn.protocol.value = state.protocol === 'http' ? 'http' : 'socks5';
+    vpn.host.value = state.host || '';
+    vpn.port.value = state.port || '';
+    vpn.username.value = state.username || '';
+    vpn.password.value = '';
+    vpn.password.placeholder = state.hasPassword ? 'сохранён, оставьте пустым, чтобы не менять' : 'если нужен';
+
+    const active = !!(state.enabled && state.applied && !state.error);
+    vpn.status.className = 'vpn-status ' + (active ? 'on' : 'off');
+    vpn.status.textContent = state.error ? 'Ошибка' : (active ? 'Подключён' : 'Выключен');
+    if (state.error) vpnNote(state.error, 'err');
+  }
+
+  function collectVpn(extra) {
+    return Object.assign({
+      enabled: vpn.enabled.checked,
+      protocol: vpn.protocol.value,
+      host: vpn.host.value,
+      port: vpn.port.value,
+      username: vpn.username.value,
+      password: vpn.password.value
+    }, extra || {});
+  }
+
+  if (vpn.save) {
+    vpn.save.addEventListener('click', async () => {
+      if (!api.setVpn) return;
+      vpn.save.disabled = true;
+      vpnNote('Применяем настройки...');
+      try {
+        const res = await api.setVpn(collectVpn());
+        if (res && res.state) renderVpn(res.state);
+        if (res && res.ok) vpnNote('Настройки сохранены и применены.', 'ok');
+        else vpnNote((res && res.error) || 'Не удалось применить настройки.', 'err');
+      } catch (e) {
+        vpnNote(String(e && e.message ? e.message : e), 'err');
+      }
+      vpn.save.disabled = false;
+    });
+  }
+
+  if (vpn.clear) {
+    vpn.clear.addEventListener('click', async () => {
+      if (!api.setVpn) return;
+      vpn.password.value = '';
+      const res = await api.setVpn(collectVpn({ clearPassword: true }));
+      if (res && res.state) renderVpn(res.state);
+      vpnNote(res && res.ok ? 'Пароль удалён.' : ((res && res.error) || 'Не удалось удалить пароль.'), res && res.ok ? 'ok' : 'err');
+    });
+  }
+
+  if (vpn.test) {
+    vpn.test.addEventListener('click', async () => {
+      if (!api.testVpn) return;
+      vpn.test.disabled = true;
+      vpnNote('Проверяем текущий IP...');
+      try {
+        const res = await api.testVpn();
+        if (res && res.ok) vpnNote('Текущий IP: ' + res.ip, 'ok');
+        else vpnNote((res && res.error) || 'Не удалось получить IP.', 'err');
+      } catch (e) {
+        vpnNote(String(e && e.message ? e.message : e), 'err');
+      }
+      vpn.test.disabled = false;
+    });
+  }
+
+  if (api.getVpn) api.getVpn().then(renderVpn).catch(() => {});
+  if (api.on) api.on('vpn:changed', renderVpn);
+
   if (api.onPrefsChanged) {
     api.onPrefsChanged((next) => { if (next) { prefs = Object.assign({}, prefs, next); sync(); } });
   }

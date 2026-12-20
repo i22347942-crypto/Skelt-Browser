@@ -48,7 +48,17 @@
     .row b { font-weight: 600; }
     .hint { margin-top: 4px; color: var(--muted); font-size: 12px; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    select, input[type=text] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #10131c; min-width: 220px; outline: none; }
+    select, input[type=text], input[type=password], input[type=number] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #10131c; min-width: 220px; outline: none; }
+    input[type=number] { min-width: 100px; }
+    .vpn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+    .vpn-field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; }
+    .vpn-field input, .vpn-field select { width: 100%; min-width: 0; }
+    .vpn-status { display: inline-block; margin-left: 8px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
+    .vpn-status.on { border-color: rgba(92, 230, 168, .45); color: #8ff0c2; background: rgba(92, 230, 168, .08); }
+    .vpn-status.off { border-color: rgba(255, 100, 112, .35); color: #ff9aa3; background: rgba(255, 100, 112, .06); }
+    .vpn-note { margin-top: 12px; min-height: 17px; color: var(--muted); font-size: 12px; }
+    .vpn-note.ok { color: #8ff0c2; }
+    .vpn-note.err { color: #ff9aa3; }
     .swatches { display: flex; gap: 9px; }
     .swatch { width: 38px; height: 38px; border: 2px solid transparent; border-radius: 10px; }
     .swatch.active { border-color: #fff; }
@@ -74,6 +84,7 @@
       <button data-sec="homepage">Главная страница</button>
       <button data-sec="appearance">Внешний вид</button>
       <button data-sec="privacy">Приватность и данные</button>
+      <button data-sec="vpn">VPN / прокси</button>
       <button data-sec="downloads">Загрузки</button>
       <button data-sec="about">О браузере</button>
     </nav>
@@ -168,6 +179,48 @@
             <div><b>Очистить данные</b><div class="hint">Кэш, cookies и локальные хранилища сайтов</div></div>
             <button class="btn danger" id="clearData">Очистить кэш и cookies</button>
           </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-vpn">
+        <h2>VPN / прокси</h2>
+        <p class="desc">Веб-трафик браузера пойдёт через ваш сервер. Адрес и доступы указываете вы — встроенного внешнего сервера нет.</p>
+        <div class="card">
+          <div class="row">
+            <div><b>Включить VPN / прокси</b><div class="hint">Применяется ко всем вкладкам и сессиям браузера</div></div>
+            <div class="row-actions">
+              <span class="vpn-status off" id="vpnStatus">Выключен</span>
+              <label class="toggle"><input type="checkbox" id="vpnEnabled"><span></span></label>
+            </div>
+          </div>
+          <div class="vpn-grid">
+            <label class="vpn-field">Тип сервера
+              <select id="vpnProtocol">
+                <option value="socks5">SOCKS5</option>
+                <option value="http">HTTP-прокси</option>
+              </select>
+            </label>
+            <label class="vpn-field">Порт
+              <input type="number" id="vpnPort" min="1" max="65535" placeholder="1080" autocomplete="off">
+            </label>
+            <label class="vpn-field">Адрес сервера
+              <input type="text" id="vpnHost" placeholder="proxy.example.com" spellcheck="false" autocomplete="off">
+            </label>
+            <label class="vpn-field">Логин (если нужен)
+              <input type="text" id="vpnUsername" placeholder="необязательно" spellcheck="false" autocomplete="off">
+            </label>
+            <label class="vpn-field">Пароль (если нужен)
+              <input type="password" id="vpnPassword" placeholder="оставьте пустым, чтобы не менять" autocomplete="new-password">
+            </label>
+          </div>
+          <div class="row">
+            <div class="row-actions">
+              <button class="btn" id="vpnClearPassword">Очистить пароль</button>
+              <button class="btn" id="vpnTest">Проверить IP</button>
+              <button class="btn" id="vpnSave" style="border-color:rgba(124,108,255,.55);background:rgba(124,108,255,.12)">Сохранить и применить</button>
+            </div>
+          </div>
+          <div class="vpn-note" id="vpnNote">Локальные адреса и *.local идут напрямую, минуя прокси.</div>
         </div>
       </section>
 
