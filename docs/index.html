@@ -1,1023 +1,1890 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Skeld Browser — быстрый космический браузер для Windows. Постоянная сессия, AdBlock, настройки главной страницы и история поиска.">
-  <title>Skeld Browser — космический браузер для Windows</title>
+  <meta name="description" content="Skeld Browser — лёгкий и быстрый браузер для Windows со встроенным блокировщиком рекламы, удобным YouTube и чистым интерфейсом.">
+  <title>Skeld Browser — браузер, который не мешает</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0a0e1a;
-      --bg2: #111a38;
-      --card: rgba(18, 24, 48, 0.72);
-      --line: rgba(120, 150, 255, 0.18);
-      --text: #eef2ff;
-      --muted: #9aa6c7;
-      --accent: #6366f1;
-      --cyan: #4dd8ff;
-      --gold: #ffcf5c;
-      --green: #34d399;
-      --pink: #ff6bd6;
+      --bg: #09090b;
+      --bg-elevated: #121215;
+      --bg-elevated-2: #18181c;
+      --bg-hover: #1c1c21;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --muted-2: #71717a;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.12);
+      --green: #22c55e;
+      --radius: 16px;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
-      background:
-        radial-gradient(ellipse 900px 500px at 15% -10%, rgba(77, 216, 255, 0.18), transparent 70%),
-        radial-gradient(ellipse 700px 500px at 85% 10%, rgba(99, 102, 241, 0.22), transparent 70%),
-        radial-gradient(ellipse 800px 600px at 50% 100%, rgba(99, 102, 241, 0.12), transparent 70%),
-        linear-gradient(180deg, #0d1430 0%, var(--bg) 45%, #060910 100%);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
-    a { color: inherit; }
-    .bg-canvas {
+    body::before {
+      content: '';
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1000px;
+      height: 520px;
+      background: radial-gradient(ellipse at center top, rgba(59, 130, 246, 0.12), transparent 68%);
       pointer-events: none;
       z-index: 0;
     }
-    .aurora {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(40px);
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.55;
-      mix-blend-mode: screen;
-    }
-    .aurora.a1 { width: 520px; height: 320px; left: -80px; top: 120px; background: radial-gradient(circle, rgba(77,216,255,.35), transparent 70%); animation: drift 14s ease-in-out infinite; }
-    .aurora.a2 { width: 420px; height: 420px; right: -60px; top: 380px; background: radial-gradient(circle, rgba(99,102,241,.35), transparent 70%); animation: drift 18s ease-in-out infinite reverse; }
-    .aurora.a3 { width: 360px; height: 260px; left: 35%; bottom: 10%; background: radial-gradient(circle, rgba(255,107,214,.18), transparent 70%); animation: drift 16s ease-in-out infinite 2s; }
-    @keyframes drift {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      33% { transform: translate(40px, -30px) scale(1.06); }
-      66% { transform: translate(-30px, 25px) scale(0.96); }
-    }
-    .wrap {
-      position: relative;
-      z-index: 2;
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: none; padding: 0; margin: 0; cursor: pointer; }
+    img, svg { display: block; }
+    .container {
       width: min(1120px, calc(100% - 48px));
       margin: 0 auto;
+      position: relative;
+      z-index: 1;
     }
-    header {
-      padding: 28px 0 10px;
+
+    /* Nav */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: saturate(120%) blur(16px);
+      -webkit-backdrop-filter: saturate(120%) blur(16px);
+      background: rgba(9, 9, 11, 0.72);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .nav-inner {
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+      min-height: 68px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 24px;
     }
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 14px;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 22px;
-      letter-spacing: 0.2px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .brand img {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      box-shadow: 0 0 24px rgba(99, 102, 241, 0.45);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-    .brand:hover img { transform: rotate(-8deg) scale(1.06); box-shadow: 0 0 34px rgba(77, 216, 255, 0.65); }
-    .brand:active img { transform: scale(0.92) rotate(8deg); }
-    .nav {
-      display: flex;
-      gap: 22px;
-      flex-wrap: wrap;
-      color: var(--muted);
+      gap: 11px;
       font-size: 15px;
-      align-items: center;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #f4f4f5;
+      flex-shrink: 0;
     }
-    .nav a { text-decoration: none; transition: color 0.2s, transform 0.2s; }
-    .nav a:hover { color: var(--text); transform: translateY(-1px); }
-    .pill {
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: rgba(99,102,241,0.16);
-      border: 1px solid rgba(99,102,241,0.3);
-      color: #c7d2fe !important;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .hero {
-      padding: 72px 0 42px;
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #18181b;
+      border: 1px solid var(--line-strong);
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      gap: 36px;
+      place-items: center;
+      overflow: hidden;
+    }
+    .brand-mark img { width: 100%; height: 100%; object-fit: cover; }
+    .nav-right {
+      display: flex;
       align-items: center;
+      gap: 28px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links a {
+      font-size: 14px;
+      color: var(--muted);
+      transition: color 0.2s ease;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 18px;
+      height: 42px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: #f4f4f5;
+      color: #09090b;
+    }
+    .btn-primary:hover { background: #ffffff; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--line-strong);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.24); }
+    .btn-small { height: 36px; padding: 0 14px; }
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* Hero */
+    .hero {
+      padding: 88px 0 40px;
+    }
+    .hero-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
     }
     .eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: 999px;
-      background: rgba(99, 102, 241, 0.14);
-      border: 1px solid rgba(99, 102, 241, 0.35);
-      color: #c7d2fe;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.02);
+      color: var(--muted);
       font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      margin-bottom: 22px;
+      font-weight: 500;
+      margin-bottom: 28px;
     }
-    .eyebrow .pulse {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
-      box-shadow: 0 0 0 0 rgba(52,211,153,.8);
-      animation: pulse 1.8s infinite;
-    }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(52,211,153,.8); }
-      70% { box-shadow: 0 0 0 10px rgba(52,211,153,0); }
-      100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
+    .eyebrow-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #22c55e;
     }
     h1 {
       margin: 0;
-      font-size: clamp(42px, 7vw, 76px);
-      line-height: 0.98;
-      letter-spacing: -2px;
+      font-size: clamp(40px, 7vw, 76px);
+      line-height: 1.04;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #fafafa;
     }
-    h1 .glow {
-      display: inline-block;
-      background: linear-gradient(120deg, #ffffff 0%, #a5f3fc 25%, #c4b5fd 50%, #ffffff 75%, #a5f3fc 100%);
-      background-size: 220% auto;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      animation: shine 6s linear infinite;
-      filter: drop-shadow(0 0 24px rgba(77,216,255,0.25));
-    }
-    @keyframes shine { to { background-position: 220% center; } }
-    .lead {
-      margin: 26px 0 0;
+    .hero-lead {
+      margin: 24px auto 0;
       max-width: 640px;
+      font-size: 18px;
+      line-height: 1.7;
       color: var(--muted);
-      font-size: 20px;
-      line-height: 1.65;
     }
-    .actions {
-      margin-top: 34px;
+    .hero-actions {
+      margin-top: 36px;
       display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .btn {
+    .hero-note {
+      margin-top: 18px;
+      font-size: 13px;
+      color: var(--muted-2);
+    }
+
+    /* Browser mock */
+    .showcase {
+      margin-top: 64px;
+      padding-bottom: 24px;
+    }
+    .browser {
+      background: #121215;
+      border: 1px solid var(--line-strong);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.45);
+    }
+    .browser-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #161618;
+      border-bottom: 1px solid var(--line);
+    }
+    .window-controls {
+      display: flex;
+      gap: 8px;
+      padding-left: 4px;
+      flex-shrink: 0;
+    }
+    .window-controls span {
+      width: 10px; height: 10px; border-radius: 50%; background: #2a2a2f;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    .tab {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 16px 26px;
-      border-radius: 14px;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 16px;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      gap: 8px;
+      min-width: 0;
+      max-width: 220px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      background: transparent;
       border: 1px solid transparent;
-      position: relative;
-      overflow: hidden;
-      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
-    .btn:hover { transform: translateY(-3px) scale(1.01); }
-    .btn:active { transform: translateY(0) scale(0.99); }
-    .btn-primary {
-      color: #fff;
-      background: linear-gradient(180deg, #7c83ff, #5860e8);
-      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.38);
+    .tab:hover { color: #d4d4d8; background: rgba(255,255,255,0.03); }
+    .tab.active {
+      color: #f4f4f5;
+      background: #1c1c20;
+      border-color: rgba(255,255,255,0.06);
     }
-    .btn-primary:hover { box-shadow: 0 16px 40px rgba(99, 102, 241, 0.55); }
-    .btn-ghost {
-      color: var(--text);
-      background: rgba(255,255,255,0.04);
-      border-color: rgba(255,255,255,0.14);
+    .tab svg { width: 14px; height: 14px; flex-shrink: 0; color: #71717a; }
+    .tab.active svg { color: #a1a1aa; }
+    .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab-plus {
+      width: 28px; height: 28px;
+      display: grid; place-items: center;
+      border-radius: 7px; color: #71717a;
+      flex-shrink: 0;
     }
-    .btn-ghost:hover { background: rgba(255,255,255,0.09); }
-    .btn .spark {
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.7);
-      transform: scale(0);
-      animation: spark 0.6s ease-out;
-      pointer-events: none;
-    }
-    @keyframes spark { to { transform: scale(4); opacity: 0; } }
-    .meta {
-      margin-top: 18px;
-      color: #7f8baa;
-      font-size: 14px;
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .meta span { display: inline-flex; align-items: center; gap: 6px; }
-
-    .preview {
-      position: relative;
-      padding: 28px;
-      perspective: 1200px;
-    }
-    .window {
-      background: linear-gradient(180deg, rgba(29, 38, 72, 0.95), rgba(12, 16, 32, 0.96));
-      border: 1px solid rgba(130, 160, 255, 0.22);
-      border-radius: 22px;
-      box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.04), 0 0 80px rgba(99,102,241,0.15);
-      overflow: hidden;
-      transform: perspective(1200px) rotateY(-6deg) rotateX(2deg);
-      transition: transform 0.2s ease;
-      animation: floaty 6s ease-in-out infinite;
-      will-change: transform;
-    }
-    @keyframes floaty {
-      0%, 100% { transform: perspective(1200px) rotateY(-6deg) rotateX(2deg) translateY(0px); }
-      50% { transform: perspective(1200px) rotateY(-6deg) rotateX(2deg) translateY(-14px); }
-    }
-    .window-bar {
-      height: 48px;
+    .tab-plus:hover { background: rgba(255,255,255,0.04); color: #d4d4d8; }
+    .browser-toolbar {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 0 16px;
-      background: rgba(255,255,255,0.04);
-      border-bottom: 1px solid rgba(255,255,255,0.07);
+      gap: 10px;
+      padding: 10px 14px;
+      background: #141416;
+      border-bottom: 1px solid var(--line);
     }
-    .dot { width: 12px; height: 12px; border-radius: 50%; transition: transform .15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.r { background: #ff5f6d; }
-    .dot.y { background: #ffcf5c; }
-    .dot.g { background: #34d399; }
-    .window-url {
-      margin-left: 14px;
-      padding: 7px 14px;
-      border-radius: 9px;
-      background: rgba(0,0,0,0.25);
-      color: #9fb0d9;
-      font-size: 13px;
+    .tool-btn {
+      width: 32px; height: 32px;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      color: #71717a;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .tool-btn:hover { background: rgba(255,255,255,0.05); color: #e4e4e7; }
+    .tool-btn svg { width: 16px; height: 16px; }
+    .address-wrap {
       flex: 1;
-      max-width: 340px;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .window-body {
-      padding: 34px 28px 30px;
-      min-height: 340px;
-      background:
-        radial-gradient(ellipse 300px 180px at 50% 0%, rgba(77,216,255,0.14), transparent 70%),
-        linear-gradient(180deg, #121a36, #0a0e1a);
-      text-align: center;
+      min-width: 0;
       position: relative;
-      overflow: hidden;
     }
-    .window-body .mini-star {
-      position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%;
-      animation: twinkle 2.4s ease-in-out infinite;
-    }
-    @keyframes twinkle { 0%,100%{opacity:.2; transform:scale(1);} 50%{opacity:1; transform:scale(1.8);} }
-    .window-logo {
-      width: 74px;
-      height: 74px;
-      border-radius: 20px;
-      margin: 10px auto 18px;
-      box-shadow: 0 0 34px rgba(99,102,241,0.5);
-      animation: logoBob 4s ease-in-out infinite;
-    }
-    @keyframes logoBob { 0%,100%{transform:translateY(0) rotate(0);} 50%{transform:translateY(-6px) rotate(3deg);} }
-    .window-title {
-      font-size: 34px;
-      font-weight: 900;
-      letter-spacing: -1px;
-      margin-bottom: 20px;
-    }
-    .window-search {
-      max-width: 420px;
-      margin: 0 auto 24px;
-      padding: 14px 18px;
-      border-radius: 14px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(120,150,255,0.2);
-      color: #8896b8;
-      text-align: left;
-      font-size: 14px;
-      min-height: 48px;
+    .address-bar {
+      height: 38px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      padding: 0 12px;
+      background: #0f0f12;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
     }
-    .typed { color: #dbe4ff; }
-    .caret { width: 2px; height: 18px; background: var(--cyan); display: inline-block; animation: blink .9s step-end infinite; margin-left: 2px; vertical-align: middle; }
-    @keyframes blink { 50% { opacity: 0; } }
-    .window-tiles {
-      display: flex;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
+    .address-bar:focus-within {
+      border-color: rgba(59, 130, 246, 0.55);
+      background: #0c0c0f;
     }
-    .w-tile {
-      width: 74px;
-      padding: 12px 8px;
-      border-radius: 14px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.07);
+    .address-icon { color: #71717a; display: grid; place-items: center; flex-shrink: 0; }
+    .address-icon svg { width: 15px; height: 15px; }
+    .address-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #e4e4e7;
+      font-size: 13px;
+      font-family: inherit;
+      padding: 0;
+    }
+    .address-input::placeholder { color: #52525b; }
+    .address-pill {
       font-size: 11px;
-      color: #b8c5e6;
-      transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+      color: #71717a;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.05);
+      white-space: nowrap;
     }
-    .w-tile:hover { transform: translateY(-6px) scale(1.04); background: rgba(99,102,241,0.2); box-shadow: 0 10px 24px rgba(0,0,0,.25); }
-    .w-tile .ic {
+    .suggestions {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #161619;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 6px;
+      display: none;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+      z-index: 5;
+    }
+    .suggestions.open { display: block; }
+    .suggestion-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #d4d4d8;
+      text-align: left;
+    }
+    .suggestion-item:hover { background: rgba(255,255,255,0.05); }
+    .suggestion-item svg { width: 14px; height: 14px; color: #71717a; flex-shrink: 0; }
+    .suggestion-meta {
+      margin-left: auto;
+      font-size: 11px;
+      color: #71717a;
+    }
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 4px;
+    }
+
+    .browser-body {
+      min-height: 520px;
+      background: #09090b;
+      position: relative;
+    }
+    .view { display: none; height: 100%; }
+    .view.active { display: block; }
+
+    /* Mock home view */
+    .mock-home {
+      min-height: 520px;
+      padding: 56px 32px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(ellipse 60% 45% at 50% 0%, rgba(59, 130, 246, 0.08), transparent 70%),
+        #09090b;
+    }
+    .mock-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .mock-brand img {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+    .mock-brand span {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f4f4f5;
+    }
+    .mock-search {
+      width: min(620px, 100%);
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 10px 0 18px;
+      background: #141417;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      margin-bottom: 28px;
+    }
+    .mock-search svg { width: 18px; height: 18px; color: #71717a; flex-shrink: 0; }
+    .mock-search-input {
+      flex: 1;
+      min-width: 0;
+      color: #71717a;
+      font-size: 14px;
+    }
+    .engine-select {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      font-size: 12px;
+      color: #d4d4d8;
+      white-space: nowrap;
+    }
+    .engine-select:hover { background: rgba(255,255,255,0.07); }
+    .engine-select svg { width: 14px; height: 14px; color: #71717a; }
+    .mock-tiles {
+      width: min(620px, 100%);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .mock-tile {
+      padding: 18px 14px;
+      border-radius: 14px;
+      background: #141417;
+      border: 1px solid rgba(255,255,255,0.06);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      text-align: left;
+    }
+    .mock-tile:hover {
+      background: #18181c;
+      border-color: rgba(255,255,255,0.12);
+      transform: translateY(-2px);
+    }
+    .mock-tile-icon {
       width: 34px;
       height: 34px;
-      margin: 0 auto 8px;
       border-radius: 10px;
       display: grid;
       place-items: center;
-      background: rgba(99,102,241,0.25);
-      color: #dbe4ff;
-      font-weight: 800;
+      margin-bottom: 14px;
+      background: rgba(255,255,255,0.04);
+      color: #d4d4d8;
+    }
+    .mock-tile-icon svg { width: 17px; height: 17px; }
+    .mock-tile-name { font-size: 13px; font-weight: 500; color: #e4e4e7; margin-bottom: 3px; }
+    .mock-tile-url { font-size: 11px; color: #71717a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Settings mock */
+    .mock-settings {
+      min-height: 520px;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 24px;
+    }
+    .settings-side {
+      padding: 10px;
+      border-right: 1px solid var(--line);
+    }
+    .settings-side-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 6px 10px 14px;
+    }
+    .settings-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 10px;
+      border-radius: 8px;
       font-size: 13px;
+      color: #a1a1aa;
+      margin-bottom: 2px;
     }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0,1fr));
-      gap: 18px;
-      margin: 10px 0 20px;
+    .settings-nav-item.active {
+      background: rgba(255,255,255,0.05);
+      color: #f4f4f5;
     }
-    .stat {
-      padding: 22px 18px;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 18px;
-      text-align: center;
-      backdrop-filter: blur(4px);
+    .settings-nav-item svg { width: 15px; height: 15px; }
+    .settings-main h3 {
+      margin: 6px 0 6px;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
     }
-    .stat .num {
-      font-size: 40px;
-      font-weight: 900;
-      line-height: 1;
-      margin-bottom: 8px;
-      background: linear-gradient(180deg, #fff, #9dc7ff);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    .stat .label { color: var(--muted); font-size: 14px; line-height: 1.5; }
-
-    section { padding: 42px 0; }
-    .section-title {
-      font-size: 36px;
-      margin: 0 0 12px;
-      letter-spacing: -1px;
-    }
-    .section-lead {
+    .settings-main p {
+      margin: 0 0 24px;
+      font-size: 14px;
       color: var(--muted);
-      font-size: 18px;
-      margin: 0 0 28px;
-      max-width: 700px;
-      line-height: 1.7;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
+    .setting-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
     }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
+    .setting-label { font-size: 14px; color: #e4e4e7; margin-bottom: 4px; }
+    .setting-desc { font-size: 13px; color: #71717a; line-height: 1.6; max-width: 420px; }
+    .setting-control { padding-top: 2px; flex-shrink: 0; }
+    .select-mock {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: #18181b;
+      border: 1px solid var(--line-strong);
+      color: #e4e4e7;
+      font-size: 13px;
+      font-family: inherit;
+      min-width: 160px;
+      outline: none;
+    }
+    .select-mock:focus { border-color: rgba(59,130,246,0.55); }
+    .toggle {
+      width: 40px;
+      height: 24px;
+      border-radius: 999px;
+      background: #3f3f46;
+      position: relative;
+      transition: background-color 0.2s ease;
+    }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+    }
+    .toggle.on { background: #3b82f6; }
+    .toggle.on::after { transform: translateX(16px); }
+
+    /* Easter egg view */
+    .mock-egg {
+      min-height: 520px;
+      padding: 40px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse 50% 50% at 50% 30%, rgba(34, 197, 94, 0.07), transparent 70%),
+        #09090b;
+    }
+    .egg-card {
+      width: min(560px, 100%);
+      padding: 32px;
+      background: #141417;
+      border: 1px solid rgba(255,255,255,0.1);
       border-radius: 20px;
-      padding: 26px;
-      backdrop-filter: blur(6px);
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-      transform-style: preserve-3d;
+      text-align: center;
+    }
+    .egg-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(34,197,94,0.1);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 20px;
+    }
+    .egg-badge svg { width: 14px; height: 14px; }
+    .egg-card h3 {
+      margin: 0 0 10px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .egg-card p {
+      margin: 0 auto;
+      max-width: 400px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+    .egg-scene {
+      margin-top: 28px;
+      height: 180px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #101828 0%, #141417 100%);
+      border: 1px solid rgba(255,255,255,0.06);
       position: relative;
       overflow: hidden;
     }
-    .card::before {
+    .egg-ground {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 56px;
+      background: #181c18;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .egg-path {
+      position: absolute;
+      left: 70px; right: 70px; bottom: 54px;
+      height: 2px;
+      background: rgba(255,255,255,0.07);
+    }
+    .egg-path::before, .egg-path::after {
       content: '';
       position: absolute;
-      top: -60%; left: -60%;
-      width: 120%; height: 120%;
-      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(77,216,255,0.16), transparent 45%);
-      opacity: 0;
-      transition: opacity 0.2s;
-      pointer-events: none;
+      top: -4px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #27272a;
+      border: 1px solid rgba(255,255,255,0.14);
     }
-    .card:hover { border-color: rgba(130, 160, 255, 0.42); box-shadow: 0 20px 45px rgba(0,0,0,0.28), 0 0 40px rgba(99,102,241,0.1); }
-    .card:hover::before { opacity: 1; }
-    .card .icon {
+    .egg-path::before { left: -4px; }
+    .egg-path::after { right: -4px; }
+    .egg-house {
+      position: absolute;
+      right: 52px;
+      bottom: 56px;
+      color: #a1a1aa;
+    }
+    .egg-house svg { width: 42px; height: 42px; }
+    .egg-walker {
+      position: absolute;
+      left: 70px;
+      bottom: 56px;
+      width: 28px;
+      height: 28px;
+      color: #e4e4e7;
+      animation: walk 5s ease-in-out infinite;
+    }
+    .egg-walker svg { width: 28px; height: 28px; }
+    @keyframes walk {
+      0% { transform: translateX(0) scaleX(1); opacity: 0; }
+      8% { opacity: 1; }
+      45% { transform: translateX(320px) scaleX(1); opacity: 1; }
+      50% { transform: translateX(320px) scaleX(1); opacity: 0; }
+      100% { transform: translateX(320px) scaleX(1); opacity: 0; }
+    }
+    .egg-label {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      font-size: 11px;
+      color: #71717a;
+      font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    }
+    .egg-stars span {
+      position: absolute;
+      width: 2px; height: 2px; border-radius: 50%; background: rgba(255,255,255,0.7);
+    }
+
+    /* Sections */
+    .section {
+      padding: 96px 0;
+    }
+    .section-header {
+      margin-bottom: 40px;
+      max-width: 620px;
+    }
+    .section-kicker {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: clamp(30px, 4.8vw, 48px);
+      line-height: 1.1;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #fafafa;
+    }
+    .section-lead {
+      margin: 18px 0 0;
+      font-size: 17px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+
+    /* Bento */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .bento-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px;
+      overflow: hidden;
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+      min-width: 0;
+    }
+    .bento-card:hover {
+      border-color: rgba(255,255,255,0.14);
+      background: #141418;
+    }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      color: #d4d4d8;
+      margin-bottom: 20px;
+    }
+    .card-icon svg { width: 20px; height: 20px; }
+    .bento-card h3 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #f4f4f5;
+    }
+    .bento-card > p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 480px;
+    }
+    .card-visual {
+      margin-top: 24px;
+      border-radius: 14px;
+      background: #0c0c0f;
+      border: 1px solid rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+
+    /* AdBlock visual */
+    .adblock-visual {
+      padding: 20px;
+    }
+    .adblock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .adblock-title {
+      font-size: 13px;
+      color: #d4d4d8;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .adblock-sub {
+      font-size: 12px;
+      color: #71717a;
+    }
+    .adblock-counter {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .adblock-number {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #fafafa;
+      font-variant-numeric: tabular-nums;
+    }
+    .adblock-counter span:last-child {
+      font-size: 13px;
+      color: #71717a;
+    }
+    .adblock-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .adblock-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+    .adblock-item svg { width: 14px; height: 14px; color: #71717a; flex-shrink: 0; }
+    .adblock-item .blocked {
+      margin-left: auto;
+      color: #71717a;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.03);
+    }
+    .adblock-item.muted { opacity: 0.45; }
+    .mini-toggle {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: #3f3f46;
+      border: none;
+      position: relative;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease;
+      cursor: pointer;
+    }
+    .mini-toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+    }
+    .mini-toggle.on { background: #3b82f6; }
+    .mini-toggle.on::after { transform: translateX(16px); }
+
+    /* YouTube visual */
+    .yt-visual {
+      padding: 18px;
+    }
+    .yt-player {
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #1a1a1e 0%, #101012 100%);
+      border: 1px solid rgba(255,255,255,0.06);
+      position: relative;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .yt-play {
       width: 48px;
       height: 48px;
       border-radius: 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
       display: grid;
       place-items: center;
-      font-size: 24px;
-      margin-bottom: 16px;
-      background: rgba(99,102,241,0.16);
-      border: 1px solid rgba(99,102,241,0.28);
-      transition: transform .25s ease;
+      color: #fafafa;
     }
-    .card:hover .icon { transform: scale(1.12) rotate(-6deg); }
-    .card h3 { margin: 0 0 10px; font-size: 21px; }
-    .card p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 15px; }
+    .yt-play svg { width: 20px; height: 20px; margin-left: 2px; }
+    .yt-bar {
+      position: absolute;
+      left: 14px; right: 14px; bottom: 14px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+    }
+    .yt-bar-fill {
+      width: 38%;
+      height: 100%;
+      border-radius: 999px;
+      background: #e4e4e7;
+      position: relative;
+    }
+    .yt-bar-fill::after {
+      content: '';
+      position: absolute;
+      right: -4px; top: -3px;
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .yt-fullscreen {
+      position: absolute;
+      right: 14px;
+      bottom: 28px;
+      color: #a1a1aa;
+    }
+    .yt-fullscreen svg { width: 16px; height: 16px; }
+    .yt-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: #71717a;
+    }
+    .yt-meta-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .yt-dot { width: 3px; height: 3px; border-radius: 50%; background: #52525b; flex-shrink: 0; }
+    .yt-session {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #a1a1aa;
+      white-space: nowrap;
+    }
+    .yt-session svg { width: 13px; height: 13px; }
 
-    .download-box {
+    /* Search visual */
+    .search-visual {
+      padding: 18px;
+    }
+    .search-mock-bar {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      background: #161618;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .search-mock-bar svg { width: 15px; height: 15px; color: #71717a; flex-shrink: 0; }
+    .search-mock-query {
+      font-size: 13px;
+      color: #d4d4d8;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .search-mock-caret {
+      width: 1px;
+      height: 16px;
+      background: #a1a1aa;
+      animation: blink 1s step-end infinite;
+      flex-shrink: 0;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .search-dropdown {
+      background: #161618;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 6px;
+      margin-bottom: 14px;
+    }
+    .search-history-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+    .search-history-item:hover { background: rgba(255,255,255,0.04); }
+    .search-history-item svg { width: 14px; height: 14px; color: #71717a; flex-shrink: 0; }
+    .search-history-item strong { color: #d4d4d8; font-weight: 500; }
+    .engine-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .engine-chip {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #71717a;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: all 0.2s ease;
+    }
+    .engine-chip:hover { color: #d4d4d8; border-color: rgba(255,255,255,0.16); }
+    .engine-chip.active {
+      color: #f4f4f5;
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.16);
+    }
+
+    /* Custom visual */
+    .custom-visual {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 14px;
+    }
+    .custom-panel {
+      padding: 16px;
+      background: #141416;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+    }
+    .custom-panel-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: #d4d4d8;
+      margin-bottom: 14px;
+    }
+    .custom-setting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+    .custom-setting:first-of-type { border-top: none; padding-top: 0; }
+    .mini-switch {
+      width: 34px;
+      height: 20px;
+      border-radius: 999px;
+      background: #27272a;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .mini-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #71717a;
+    }
+    .mini-switch.on { background: rgba(59,130,246,0.35); }
+    .mini-switch.on::after { transform: translateX(14px); background: #93c5fd; }
+    .egg-hint {
+      padding: 18px;
+      background: #141416;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 160px;
+    }
+    .egg-hint-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #71717a;
+      margin-bottom: 18px;
+    }
+    .egg-hint-label svg { width: 14px; height: 14px; }
+    .egg-hint-code {
+      font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.8;
+      color: #d4d4d8;
+      padding: 14px;
+      background: #0d0d0f;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      word-break: break-word;
+    }
+    .egg-hint-code span { color: #71717a; }
+
+    /* CTA */
+    .cta {
+      padding: 32px 0 96px;
+    }
+    .cta-box {
+      padding: 40px;
+      border-radius: 24px;
+      background: #121215;
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+    }
+    .cta-copy {
+      max-width: 560px;
+    }
+    .cta-copy h2 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.12;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .cta-copy p {
+      margin: 14px 0 0;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+    .cta-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    /* Footer */
+    .footer {
+      padding: 28px 0 40px;
+      border-top: 1px solid var(--line);
+    }
+    .footer-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 24px;
       flex-wrap: wrap;
-      padding: 32px;
-      background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(77,216,255,0.08));
-      border: 1px solid rgba(130,160,255,0.28);
-      border-radius: 24px;
-      position: relative;
-      overflow: hidden;
     }
-    .download-box::after {
-      content: '';
-      position: absolute;
-      top: -50%; left: -20%;
-      width: 140%; height: 200%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent);
-      transform: skewX(-20deg) translateX(-120%);
-      animation: sweep 6s ease-in-out infinite;
-    }
-    @keyframes sweep { 0%,60% { transform: skewX(-20deg) translateX(-120%);} 100% { transform: skewX(-20deg) translateX(120%);} }
-    .download-box h2 { margin: 0 0 8px; font-size: 30px; }
-    .download-box p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
-    .download-actions { display: flex; gap: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
-    .note {
-      margin-top: 16px;
-      color: #7f8baa;
-      font-size: 14px;
-      line-height: 1.7;
-    }
-    .note code {
-      background: rgba(255,255,255,0.07);
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-family: Consolas, 'Courier New', monospace;
-      font-size: 13px;
-      color: #d7def0;
-    }
-    .fun-row {
-      margin-top: 20px;
+    .footer-left {
       display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
       align-items: center;
-    }
-    .warp-btn {
-      padding: 12px 18px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 207, 92, 0.35);
-      background: rgba(255, 207, 92, 0.08);
-      color: #ffe7a3;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      font-family: inherit;
-      transition: transform .15s, background .15s, box-shadow .15s;
-    }
-    .warp-btn:hover { transform: translateY(-2px); background: rgba(255, 207, 92, 0.16); box-shadow: 0 0 24px rgba(255,207,92,0.18); }
-    .fun-hint { color: #7f8baa; font-size: 13px; }
-
-    footer {
-      padding: 34px 0 50px;
-      color: #7f8baa;
-      font-size: 14px;
-      display: flex;
-      justify-content: space-between;
-      gap: 16px;
+      gap: 18px;
       flex-wrap: wrap;
-      border-top: 1px solid rgba(255,255,255,0.08);
-      margin-top: 20px;
     }
-    footer a { color: #aab6da; text-decoration: none; }
-    footer a:hover { color: var(--text); }
+    .footer-brand {
+      font-size: 14px;
+      font-weight: 500;
+      color: #d4d4d8;
+    }
+    .footer-copy {
+      font-size: 13px;
+      color: #71717a;
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .footer-links a {
+      font-size: 13px;
+      color: #71717a;
+      transition: color 0.2s ease;
+    }
+    .footer-links a:hover { color: #d4d4d8; }
 
-    .reveal { opacity: 0; transform: translateY(28px) scale(0.98); transition: opacity 0.7s ease, transform 0.7s ease; }
-    .reveal.visible { opacity: 1; transform: translateY(0) scale(1); }
-    .reveal.delay-1 { transition-delay: .1s; }
-    .reveal.delay-2 { transition-delay: .2s; }
-    .reveal.delay-3 { transition-delay: .3s; }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 28px;
-      transform: translateX(-50%) translateY(20px);
-      background: rgba(22, 30, 58, 0.96);
-      color: #fff;
-      padding: 14px 20px;
-      border-radius: 14px;
-      border: 1px solid rgba(130,160,255,0.28);
-      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
-      font-size: 15px;
-      font-weight: 600;
+    /* Reveal */
+    .reveal {
       opacity: 0;
-      pointer-events: none;
-      transition: opacity .25s ease, transform .25s ease;
-      z-index: 50;
-      max-width: min(560px, calc(100vw - 40px));
-      text-align: center;
+      transform: translateY(16px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
 
-    @media (max-width: 960px) {
-      .hero { grid-template-columns: 1fr; padding-top: 36px; }
-      .preview { padding: 0; max-width: 680px; }
-      .window { transform: none; animation: floatyMobile 6s ease-in-out infinite; }
-      @keyframes floatyMobile { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
-      .grid { grid-template-columns: 1fr; }
-      .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    @media (max-width: 1020px) {
+      .span-7, .span-5 { grid-column: span 12; }
+      .custom-visual { grid-template-columns: 1fr; }
+      .cta-box { flex-direction: column; align-items: flex-start; }
     }
-    @media (max-width: 560px) {
-      .wrap { width: min(1120px, calc(100% - 32px)); }
-      .nav { display: none; }
-      .window-body { padding: 24px 16px; min-height: 280px; }
-      .window-title { font-size: 28px; }
-      .window-tiles { gap: 8px; }
-      .w-tile { width: 62px; font-size: 10px; }
-      .download-box { padding: 24px; }
-      .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
-      .stat .num { font-size: 32px; }
+    @media (max-width: 800px) {
+      .hero { padding-top: 56px; }
+      .mock-settings { grid-template-columns: 1fr; padding: 20px; }
+      .settings-side {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+        padding: 0 0 16px;
+      }
+      .settings-side-items { display: flex; gap: 8px; flex-wrap: wrap; }
+      .settings-nav-item { margin-bottom: 0; }
+      .mock-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .browser-body, .mock-home, .mock-settings, .mock-egg { min-height: 440px; }
+      .egg-walker { animation: walkMobile 5s ease-in-out infinite; }
+      @keyframes walkMobile {
+        0% { transform: translateX(0) scaleX(1); opacity: 0; }
+        8% { opacity: 1; }
+        45% { transform: translateX(180px) scaleX(1); opacity: 1; }
+        50% { transform: translateX(180px) scaleX(1); opacity: 0; }
+        100% { transform: translateX(180px) scaleX(1); opacity: 0; }
+      }
+    }
+    @media (max-width: 680px) {
+      .container, .nav-inner { width: min(1120px, calc(100% - 32px)); }
+      .nav-links { display: none; }
+      .hero { padding: 44px 0 28px; }
+      .hero-lead { font-size: 16px; }
+      .section { padding: 72px 0; }
+      .bento-card { padding: 22px; }
+      .adblock-head { flex-direction: column; align-items: flex-start; }
+      .mock-home { padding: 36px 20px 28px; }
+      .mock-brand span { font-size: 22px; }
+      .tab { max-width: 140px; }
+      .tab.hide-mobile { display: none; }
+      .toolbar-right .tool-btn.hide-mobile { display: none; }
+      .cta-box { padding: 28px; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+      .egg-card { padding: 24px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
       .reveal { opacity: 1; transform: none; }
     }
   </style>
 </head>
 <body>
-  <canvas class="bg-canvas" id="starCanvas" aria-hidden="true"></canvas>
-  <div class="aurora a1" aria-hidden="true"></div>
-  <div class="aurora a2" aria-hidden="true"></div>
-  <div class="aurora a3" aria-hidden="true"></div>
-
-  <div class="wrap">
-    <header>
-      <a class="brand" href="#" id="brandLogo" title="Кликни несколько раз :)">
-        <img src="icon.png" alt="Логотип Skeld Browser">
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark"><img src="icon.png" alt="" aria-hidden="true"></span>
         <span>Skeld Browser</span>
       </a>
-      <nav class="nav">
-        <a href="#features">Возможности</a>
-        <a href="#download">Скачать</a>
-        <a class="pill" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-    </header>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="#features">Возможности</a></li>
+          <li><a href="#download">Обновление</a></li>
+          <li><a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+        <a class="btn btn-primary btn-small" href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">Скачать</a>
+      </div>
+    </div>
+  </header>
 
-    <main>
-      <section class="hero">
-        <div class="reveal visible">
-          <div class="eyebrow"><span class="pulse"></span>Windows 10 / 11 · Electron</div>
-          <h1><span class="glow">Skeld Browser</span></h1>
-          <p class="lead">Лёгкий браузер с космической стартовой страницей. Сохраняет вход в аккаунты, запоминает поиск и настраивается под тебя — без лишнего шума.</p>
-          <div class="actions">
-            <a class="btn btn-primary magnet" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Setup.exe">
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-inner reveal">
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>Для Windows 10 и 11</span>
+          </div>
+          <h1>Браузер, который не мешает.</h1>
+          <p class="hero-lead">Лёгкий и быстрый браузер для Windows со встроенным блокировщиком рекламы, удобным YouTube и чистым интерфейсом без лишнего шума.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 19h14"/></svg>
               <span>Скачать для Windows</span>
             </a>
-            <a class="btn btn-ghost magnet" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener">
-              <span>Исходный код</span>
+            <a class="btn btn-secondary" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+              <span>Исходный код на GitHub</span>
             </a>
           </div>
-          <div class="meta">
-            <span>🛰 Версия 2.0.0</span>
-            <span>💸 Бесплатно</span>
-            <span>📦 Setup и Portable</span>
-          </div>
-          <div class="fun-row">
-            <button class="warp-btn" id="warpBtn" type="button">🚀 Включить варп</button>
-            <span class="fun-hint" id="warpHint">осторожно, звёзды полетят быстрее</span>
-          </div>
+          <p class="hero-note">Бесплатно. Открытый исходный код. Без аккаунта и лишней настройки.</p>
         </div>
 
-        <div class="preview reveal delay-2">
-          <div class="window" id="previewWindow">
-            <div class="window-bar">
-              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-              <div class="window-url">skeld://newtab</div>
-            </div>
-            <div class="window-body" id="windowBody">
-              <span class="mini-star" style="top:18%;left:12%;animation-delay:.2s"></span>
-              <span class="mini-star" style="top:26%;left:78%;animation-delay:1.1s"></span>
-              <span class="mini-star" style="top:62%;left:18%;animation-delay:.7s"></span>
-              <span class="mini-star" style="top:74%;left:84%;animation-delay:1.6s"></span>
-              <span class="mini-star" style="top:44%;left:88%;animation-delay:.4s"></span>
-              <img class="window-logo" src="icon.png" alt="">
-              <div class="window-title">Skeld Browser</div>
-              <div class="window-search">
-                <span>🔍</span>
-                <span class="typed" id="typedText"></span><span class="caret"></span>
+        <div class="showcase reveal">
+          <div class="browser" aria-label="Интерактивный превью интерфейса Skeld Browser">
+            <div class="browser-top">
+              <div class="window-controls" aria-hidden="true">
+                <span></span><span></span><span></span>
               </div>
-              <div class="window-tiles">
-                <div class="w-tile"><div class="ic">YT</div>YouTube</div>
-                <div class="w-tile"><div class="ic">TG</div>Telegram</div>
-                <div class="w-tile"><div class="ic">GH</div>GitHub</div>
-                <div class="w-tile"><div class="ic">Я</div>Яндекс</div>
+              <div class="tabs" role="tablist" aria-label="Вкладки">
+                <button class="tab active" role="tab" aria-selected="true" data-view="home">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+                  <span>Новая вкладка</span>
+                </button>
+                <button class="tab hide-mobile" role="tab" aria-selected="false" data-view="settings">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 1-2.1-.27l-.13-.13a2 2 0 0 0-2.83 0l-.31.31a2 2 0 0 0 0 2.83l.13.13a2 2 0 0 1 .27 2.1l-.09.15a2 2 0 0 1-1.74 1H2a2 2 0 0 0-2 2v.44a2 2 0 0 0 2 2h.18a2 2 0 0 1 1.74 1l.09.15a2 2 0 0 1-.27 2.1l-.13.13a2 2 0 0 0 0 2.83l.31.31a2 2 0 0 0 2.83 0l.13-.13a2 2 0 0 1 2.1-.27l.15.09a2 2 0 0 1 1 1.74V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 1 2.1.27l.13.13a2 2 0 0 0 2.83 0l.31-.31a2 2 0 0 0 0-2.83l-.13-.13a2 2 0 0 1-.27-2.1l.09-.15a2 2 0 0 1 1.74-1H22a2 2 0 0 0 2-2v-.44a2 2 0 0 0-2-2h-.18a2 2 0 0 1-1.74-1l-.09-.15a2 2 0 0 1 .27-2.1l.13-.13a2 2 0 0 0 0-2.83l-.31-.31a2 2 0 0 0-2.83 0l-.13.13a2 2 0 0 1-2.1.27l-.15-.09a2 2 0 0 1-1-1.74V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span>Настройки</span>
+                </button>
+                <div class="tab-plus" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                </div>
               </div>
             </div>
+
+            <div class="browser-toolbar">
+              <button class="tool-btn" type="button" id="mockBack" aria-label="Назад">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+              </button>
+              <button class="tool-btn hide-mobile" type="button" id="mockReload" aria-label="Обновить">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+              <div class="address-wrap">
+                <div class="address-bar">
+                  <span class="address-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  </span>
+                  <input class="address-input" id="addressInput" type="text" value="skeld://newtab" placeholder="Введите запрос или адрес" spellcheck="false" autocomplete="off">
+                  <span class="address-pill" id="enginePill">Яндекс</span>
+                </div>
+                <div class="suggestions" id="suggestions" aria-label="Подсказки">
+                  <button class="suggestion-item" type="button" data-query="как включить adblock в skeld browser">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    <span>как включить adblock в skeld browser</span>
+                    <span class="suggestion-meta">История</span>
+                  </button>
+                  <button class="suggestion-item" type="button" data-query="youtube fullscreen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    <span>youtube fullscreen</span>
+                    <span class="suggestion-meta">История</span>
+                  </button>
+                  <button class="suggestion-item" type="button" data-query="www.д-мастер.лес">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    <span>www.д-мастер.лес</span>
+                    <span class="suggestion-meta">История</span>
+                  </button>
+                </div>
+              </div>
+              <div class="toolbar-right">
+                <button class="tool-btn hide-mobile" type="button" id="mockShield" aria-label="AdBlock включён" title="AdBlock">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="browser-body">
+              <div class="view active" id="view-home">
+                <div class="mock-home">
+                  <div class="mock-brand">
+                    <img src="icon.png" alt="" aria-hidden="true">
+                    <span>Skeld Browser</span>
+                  </div>
+                  <div class="mock-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <div class="mock-search-input" id="mockSearchText">Искать в Яндекс или ввести адрес</div>
+                    <button class="engine-select" type="button" id="engineSwitch" aria-label="Переключить поисковик">
+                      <span id="engineSwitchLabel">Яндекс</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                  </div>
+                  <div class="mock-tiles">
+                    <button class="mock-tile" type="button" data-fill="youtube.com">
+                      <div class="mock-tile-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></svg>
+                      </div>
+                      <div class="mock-tile-name">YouTube</div>
+                      <div class="mock-tile-url">youtube.com</div>
+                    </button>
+                    <button class="mock-tile" type="button" data-fill="github.com/122347942-crypto/Skeld-Browser">
+                      <div class="mock-tile-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+                      </div>
+                      <div class="mock-tile-name">GitHub</div>
+                      <div class="mock-tile-url">репозиторий</div>
+                    </button>
+                    <button class="mock-tile" type="button" data-fill="web.telegram.org">
+                      <div class="mock-tile-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg>
+                      </div>
+                      <div class="mock-tile-name">Telegram</div>
+                      <div class="mock-tile-url">web.telegram.org</div>
+                    </button>
+                    <button class="mock-tile" type="button" data-fill="skeld://settings">
+                      <div class="mock-tile-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 1-2.1-.27l-.13-.13a2 2 0 0 0-2.83 0l-.31.31a2 2 0 0 0 0 2.83l.13.13a2 2 0 0 1 .27 2.1l-.09.15a2 2 0 0 1-1.74 1H2a2 2 0 0 0-2 2v.44a2 2 0 0 0 2 2h.18a2 2 0 0 1 1.74 1l.09.15a2 2 0 0 1-.27 2.1l-.13.13a2 2 0 0 0 0 2.83l.31.31a2 2 0 0 0 2.83 0l.13-.13a2 2 0 0 1 2.1-.27l.15.09a2 2 0 0 1 1 1.74V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 1 2.1.27l.13.13a2 2 0 0 0 2.83 0l.31-.31a2 2 0 0 0 0-2.83l-.13-.13a2 2 0 0 1-.27-2.1l.09-.15a2 2 0 0 1 1.74-1H22a2 2 0 0 0 2-2v-.44a2 2 0 0 0-2-2h-.18a2 2 0 0 1-1.74-1l-.09-.15a2 2 0 0 1 .27-2.1l.13-.13a2 2 0 0 0 0-2.83l-.31-.31a2 2 0 0 0-2.83 0l-.13.13a2 2 0 0 1-2.1.27l-.15-.09a2 2 0 0 1-1-1.74V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </div>
+                      <div class="mock-tile-name">Настройки</div>
+                      <div class="mock-tile-url">skeld://settings</div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="view" id="view-settings">
+                <div class="mock-settings">
+                  <aside class="settings-side">
+                    <div class="settings-side-title">Настройки</div>
+                    <div class="settings-side-items">
+                      <div class="settings-nav-item active">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <span>Поиск</span>
+                      </div>
+                      <div class="settings-nav-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+                        <span>Конфиденциальность</span>
+                      </div>
+                      <div class="settings-nav-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg>
+                        <span>Внешний вид</span>
+                      </div>
+                    </div>
+                  </aside>
+                  <div class="settings-main">
+                    <h3>Поиск</h3>
+                    <p>Выберите поисковую систему по умолчанию для адресной строки и стартовой страницы.</p>
+                    <div class="setting-row">
+                      <div>
+                        <div class="setting-label">Поисковая система</div>
+                        <div class="setting-desc">Используется, когда вы вводите запрос, а не адрес сайта.</div>
+                      </div>
+                      <div class="setting-control">
+                        <select class="select-mock" id="engineSetting">
+                          <option value="yandex" selected>Яндекс</option>
+                          <option value="google">Google</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="setting-row">
+                      <div>
+                        <div class="setting-label">Подсказки из истории</div>
+                        <div class="setting-desc">Показывать прошлые запросы прямо под адресной строкой.</div>
+                      </div>
+                      <div class="setting-control">
+                        <button class="toggle on" type="button" id="toggleHistory" aria-pressed="true" aria-label="Подсказки из истории"></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="view" id="view-egg">
+                <div class="mock-egg">
+                  <div class="egg-card">
+                    <div class="egg-badge">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+                      <span>Пасхалка найдена</span>
+                    </div>
+                    <h3>www.д-мастер.лес</h3>
+                    <p>В настоящем Skeld Browser этот адрес открывает локальную страницу с небольшой анимацией и сюрпризом для внимательных.</p>
+                    <div class="egg-scene" aria-hidden="true">
+                      <div class="egg-label">локальная страница</div>
+                      <div class="egg-stars">
+                        <span style="top:18px;left:40px;"></span>
+                        <span style="top:34px;left:140px;"></span>
+                        <span style="top:22px;left:280px;"></span>
+                        <span style="top:52px;right:120px;"></span>
+                        <span style="top:30px;right:48px;"></span>
+                      </div>
+                      <div class="egg-path"></div>
+                      <div class="egg-walker">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="m9 20 2-6 2 1 2 5"/><path d="m7 14 3-3 2 1 3-1 2 2"/><path d="m10 10 1-3 3 1"/></svg>
+                      </div>
+                      <div class="egg-house">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                      </div>
+                      <div class="egg-ground"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="reveal">
-        <div class="stats">
-          <div class="stat">
-            <div class="num" data-count="5">0</div>
-            <div class="label">поисковиков<br>на выбор</div>
-          </div>
-          <div class="stat">
-            <div class="num" data-count="15">0</div>
-            <div class="label">последних<br>запросов в истории</div>
-          </div>
-          <div class="stat">
-            <div class="num" data-count="1">0</div>
-            <div class="label">клик до<br>настроек главной</div>
-          </div>
-          <div class="stat">
-            <div class="num" data-count="0" data-suffix="%" data-special="zero">0</div>
-            <div class="label">лишней<br>рекламы</div>
-          </div>
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">Возможности</span>
+          <h2 class="section-title">Только то, что нужно в браузере.</h2>
+          <p class="section-lead">Никаких лишних панелей и навязчивых сервисов. Skeld Browser сосредоточен на скорости, спокойном интерфейсе и удобной повседневной работе.</p>
         </div>
-      </section>
 
-      <section id="features">
-        <h2 class="section-title reveal">Что внутри</h2>
-        <p class="section-lead reveal">Нужные функции на своих местах: вкладки, поиск, настройки и приватность — в аккуратном космическом интерфейсе.</p>
-        <div class="grid">
-          <article class="card reveal delay-1">
-            <div class="icon">🔐</div>
-            <h3>Постоянная сессия</h3>
-            <p>Вход в Google, YouTube и другие сайты сохраняется между перезапусками. Не нужно логиниться заново после закрытия вкладок.</p>
-          </article>
-          <article class="card reveal delay-2">
-            <div class="icon">🕒</div>
-            <h3>История поиска</h3>
-            <p>Последние запросы появляются прямо в поле поиска. Можно быстро повторить нужный запрос или удалить лишний крестиком.</p>
-          </article>
-          <article class="card reveal delay-3">
-            <div class="icon">⚙️</div>
-            <h3>Настраиваемая главная</h3>
-            <p>Часы, звёзды, быстрые ссылки и новогодний счётчик включаются и выключаются отдельно. Плитки можно добавлять и удалять.</p>
-          </article>
-          <article class="card reveal delay-1">
-            <div class="icon">🛡️</div>
+        <div class="bento">
+          <article class="bento-card span-7 reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
             <h3>Встроенный AdBlock</h3>
-            <p>Блокировка рекламных доменов со счётчиком прямо в интерфейсе. Меньше мусора — быстрее загрузка страниц.</p>
+            <p>Блокирует рекламу и трекеры на уровне движка. Страницы загружаются чище, а читать и смотреть становится спокойнее.</p>
+            <div class="card-visual adblock-visual">
+              <div class="adblock-head">
+                <div>
+                  <div class="adblock-title">Защита на этой странице</div>
+                  <div class="adblock-sub">Блокировка рекламных запросов</div>
+                </div>
+                <button class="mini-toggle on" type="button" id="adblockToggle" aria-pressed="true" aria-label="Включить блокировку рекламы"></button>
+              </div>
+              <div class="adblock-counter">
+                <div class="adblock-number" id="adblockCount">24</div>
+                <span>запросов заблокировано</span>
+              </div>
+              <div class="adblock-list" id="adblockList">
+                <div class="adblock-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+                  <span>ads.example.com/banner.js</span>
+                  <span class="blocked">заблокирован</span>
+                </div>
+                <div class="adblock-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+                  <span>tracker.network/collect</span>
+                  <span class="blocked">заблокирован</span>
+                </div>
+                <div class="adblock-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+                  <span>popup.delivery/widget</span>
+                  <span class="blocked">заблокирован</span>
+                </div>
+              </div>
+            </div>
           </article>
-          <article class="card reveal delay-2">
-            <div class="icon">🔎</div>
-            <h3>Выбор поисковика</h3>
-            <p>Яндекс, Google, DuckDuckGo, Bing и YouTube Поиск. Один выбор работает для адресной строки и главной страницы.</p>
+
+          <article class="bento-card span-5 reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="m8 21 4-4 4 4"/></svg>
+            </div>
+            <h3>YouTube без ограничений</h3>
+            <p>Полноэкранный режим без рамок, нормальная работа аккаунта и сохранение сессии после перезапуска браузера.</p>
+            <div class="card-visual yt-visual">
+              <div class="yt-player">
+                <div class="yt-play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="7,5 19,12 7,19"/></svg>
+                </div>
+                <div class="yt-fullscreen" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                </div>
+                <div class="yt-bar"><div class="yt-bar-fill"></div></div>
+              </div>
+              <div class="yt-meta">
+                <div class="yt-meta-left">
+                  <span>12:48</span>
+                  <span class="yt-dot" aria-hidden="true"></span>
+                  <span>1080p</span>
+                </div>
+                <span class="yt-session">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  Сессия сохранена
+                </span>
+              </div>
+            </div>
           </article>
-          <article class="card reveal delay-3">
-            <div class="icon">🌌</div>
-            <h3>Лёгкий и свой</h3>
-            <p>Собственное контекстное меню, полноэкранный режим для видео, закладки, заметки и маленькая пасхалка для внимательных.</p>
+
+          <article class="bento-card span-5 reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <h3>Умный поиск и история</h3>
+            <p>Переключайте поисковую систему в один клик. Прошлые запросы появляются сразу, чтобы не набирать одно и то же заново.</p>
+            <div class="card-visual search-visual">
+              <div class="search-mock-bar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="search-mock-query" id="bentoQuery">как скачать skeld browser</span>
+                <span class="search-mock-caret" aria-hidden="true"></span>
+              </div>
+              <div class="search-dropdown">
+                <div class="search-history-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                  <span>как скачать <strong>skeld browser</strong></span>
+                </div>
+                <div class="search-history-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                  <span>youtube fullscreen</span>
+                </div>
+                <div class="search-history-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                  <span>github skeld browser</span>
+                </div>
+              </div>
+              <div class="engine-chips" aria-label="Поисковик">
+                <button class="engine-chip active" type="button" data-engine-chip="yandex">Яндекс</button>
+                <button class="engine-chip" type="button" data-engine-chip="google">Google</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card span-7 reveal">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <h3>Свобода кастомизации и секреты</h3>
+            <p>Настройте стартовую страницу под себя: быстрые ссылки, поиск, виджеты и мелкие детали. А ещё в браузере спрятаны небольшие пасхалки для внимательных.</p>
+            <div class="card-visual custom-visual">
+              <div class="custom-panel">
+                <div class="custom-panel-title">Стартовая страница</div>
+                <div class="custom-setting">
+                  <span>Показывать быстрые ссылки</span>
+                  <span class="mini-switch on" aria-hidden="true"></span>
+                </div>
+                <div class="custom-setting">
+                  <span>Показывать часы</span>
+                  <span class="mini-switch on" aria-hidden="true"></span>
+                </div>
+                <div class="custom-setting">
+                  <span>Компактный режим</span>
+                  <span class="mini-switch" aria-hidden="true"></span>
+                </div>
+                <div class="custom-setting">
+                  <span>Анимация фона</span>
+                  <span class="mini-switch on" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="egg-hint">
+                <div>
+                  <div class="egg-hint-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                    Для внимательных
+                  </div>
+                  <div class="egg-hint-code"><span>Адресная строка</span><br>www.д-мастер.лес</div>
+                </div>
+                <div style="font-size:12px;color:#71717a;line-height:1.7;">Введите адрес в превью выше, чтобы увидеть, как работает пасхалка.</div>
+              </div>
+            </div>
           </article>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section id="download" class="reveal">
-        <div class="download-box">
-          <div>
-            <h2>Скачать Skeld Browser</h2>
-            <p>Бесплатно для Windows 10/11. Выберите установщик или портативную версию.</p>
+    <section class="cta" id="download">
+      <div class="container">
+        <div class="cta-box reveal">
+          <div class="cta-copy">
+            <h2>Скачайте Skeld Browser для Windows</h2>
+            <p>Свежая версия доступна на GitHub Releases. Без лишних шагов: скачал, установил, пользуешься.</p>
           </div>
-          <div class="download-actions">
-            <a class="btn btn-primary magnet" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Setup.exe">Установщик .exe</a>
-            <a class="btn btn-ghost magnet" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Portable.exe">Portable .exe</a>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">Перейти к релизам</a>
+            <a class="btn btn-secondary" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">Открыть репозиторий</a>
           </div>
         </div>
-        <p class="note">Также можно скачать файлы на странице <a href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest" target="_blank" rel="noopener">релизов GitHub</a>. Для запуска из исходников: <code>npm install</code> и <code>npm start</code>.</p>
-      </section>
-    </main>
+      </div>
+    </section>
+  </main>
 
-    <footer>
-      <div>© 2026 Skeld Browser. Проект с открытым исходным кодом.</div>
-      <div><a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener">github.com/i22347942-crypto/Skelt-Browser</a></div>
-    </footer>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span class="footer-brand">Skeld Browser</span>
+        <span class="footer-copy">© 2026 Skeld Browser</span>
+      </div>
+      <ul class="footer-links">
+        <li><a href="#features">Возможности</a></li>
+        <li><a href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">Релизы</a></li>
+        <li><a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
   <script>
     (function () {
-      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      // Toast
-      const toast = document.getElementById('toast');
-      let toastTimer = 0;
-      function showToast(text) {
-        toast.textContent = text;
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
-      }
-
-      // Logo easter egg
-      const brand = document.getElementById('brandLogo');
-      let clicks = 0;
-      let clickTimer = 0;
-      brand.addEventListener('click', function (e) {
-        // allow normal navigation only when not "playing"
-        clicks += 1;
-        clearTimeout(clickTimer);
-        clickTimer = setTimeout(() => { clicks = 0; }, 1200);
-        if (clicks < 5) return;
-        e.preventDefault();
-        clicks = 0;
-        showToast('🐹 Ломастер подтверждает: браузер хороший! А ещё тут есть пасхалка...');
-        burst(window.innerWidth / 2, window.innerHeight / 3, 26);
-      });
-
-      // Scroll reveal
-      const revealEls = Array.from(document.querySelectorAll('.reveal'));
-      if (!reduce && 'IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
+      // Reveal
+      const revealItems = Array.from(document.querySelectorAll('.reveal'));
+      if (!reduceMotion && 'IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver((entries, observer) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               entry.target.classList.add('visible');
-              io.unobserve(entry.target);
+              observer.unobserve(entry.target);
             }
           });
         }, { threshold: 0.12 });
-        revealEls.forEach((el) => { if (!el.classList.contains('visible')) io.observe(el); });
+        revealItems.forEach((item) => revealObserver.observe(item));
       } else {
-        revealEls.forEach((el) => el.classList.add('visible'));
+        revealItems.forEach((item) => item.classList.add('visible'));
       }
 
-      // Typing effect
-      const typed = document.getElementById('typedText');
-      const phrases = [
-        'Поиск или адрес сайта...',
-        'youtube.com',
-        'как сделать космический браузер',
-        'skeld browser скачать',
-        'www.д-мастер.лес'
-      ];
-      let pi = 0, ci = 0, deleting = false;
-      function tickType() {
-        const phrase = phrases[pi];
-        if (!deleting) {
-          ci += 1;
-          typed.textContent = phrase.slice(0, ci);
-          if (ci >= phrase.length) {
-            deleting = true;
-            setTimeout(tickType, phrase === 'www.д-мастер.лес' ? 1800 : 1300);
-            return;
-          }
-          setTimeout(tickType, 42 + Math.random() * 45);
-        } else {
-          ci -= 1;
-          typed.textContent = phrase.slice(0, Math.max(0, ci));
-          if (ci <= 0) {
-            deleting = false;
-            pi = (pi + 1) % phrases.length;
-            setTimeout(tickType, 350);
-            return;
-          }
-          setTimeout(tickType, 22);
-        }
-      }
-      if (!reduce) setTimeout(tickType, 700);
-      else typed.textContent = phrases[0];
+      // Browser mock
+      const tabs = Array.from(document.querySelectorAll('.tab[data-view]'));
+      const views = {
+        home: document.getElementById('view-home'),
+        settings: document.getElementById('view-settings'),
+        egg: document.getElementById('view-egg')
+      };
+      const addressInput = document.getElementById('addressInput');
+      const suggestions = document.getElementById('suggestions');
+      const enginePill = document.getElementById('enginePill');
+      const engineSwitch = document.getElementById('engineSwitch');
+      const engineSwitchLabel = document.getElementById('engineSwitchLabel');
+      const engineSetting = document.getElementById('engineSetting');
+      const mockSearchText = document.getElementById('mockSearchText');
+      const mockShield = document.getElementById('mockShield');
+      const toggleHistory = document.getElementById('toggleHistory');
+      const historyItems = Array.from(document.querySelectorAll('.suggestion-item[data-query]'));
 
-      // Counters
-      const counters = Array.from(document.querySelectorAll('[data-count]'));
-      function runCounter(el) {
-        const target = Number(el.getAttribute('data-count') || '0');
-        const suffix = el.getAttribute('data-suffix') || '';
-        const special = el.getAttribute('data-special');
-        const duration = 1200;
-        const start = performance.now();
-        function frame(now) {
-          const t = Math.min(1, (now - start) / duration);
-          const eased = 1 - Math.pow(1 - t, 3);
-          const val = Math.round(target * eased);
-          el.textContent = String(val) + suffix;
-          if (t < 1) requestAnimationFrame(frame);
-          else if (special === 'zero') el.textContent = '0%';
-        }
-        requestAnimationFrame(frame);
-      }
-      if (!reduce && 'IntersectionObserver' in window) {
-        const io2 = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              runCounter(entry.target);
-              io2.unobserve(entry.target);
-            }
-          });
-        }, { threshold: 0.6 });
-        counters.forEach((el) => io2.observe(el));
-      } else {
-        counters.forEach((el) => { el.textContent = el.getAttribute('data-count') + (el.getAttribute('data-suffix') || ''); });
+      let currentEngine = 'yandex';
+      let currentView = 'home';
+
+      function engineName(value) {
+        return value === 'google' ? 'Google' : 'Яндекс';
       }
 
-      // Card tilt
-      if (!reduce) {
-        document.querySelectorAll('.card').forEach((card) => {
-          card.addEventListener('mousemove', (e) => {
-            const r = card.getBoundingClientRect();
-            const x = e.clientX - r.left;
-            const y = e.clientY - r.top;
-            const rx = ((y / r.height) - 0.5) * -7;
-            const ry = ((x / r.width) - 0.5) * 8;
-            card.style.transform = 'perspective(900px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) translateY(-4px)';
-            card.style.setProperty('--mx', (x / r.width * 100) + '%');
-            card.style.setProperty('--my', (y / r.height * 100) + '%');
-          });
-          card.addEventListener('mouseleave', () => {
-            card.style.transform = '';
-          });
+      function applyEngine(value) {
+        currentEngine = value === 'google' ? 'google' : 'yandex';
+        const label = engineName(currentEngine);
+        enginePill.textContent = label;
+        engineSwitchLabel.textContent = label;
+        engineSetting.value = currentEngine;
+        mockSearchText.textContent = 'Искать в ' + label + ' или ввести адрес';
+      }
+
+      function updateAddress(view) {
+        if (view === 'home') addressInput.value = 'skeld://newtab';
+        if (view === 'settings') addressInput.value = 'skeld://settings';
+        if (view === 'egg') addressInput.value = 'www.д-мастер.лес';
+      }
+
+      function showView(view) {
+        currentView = view;
+        Object.keys(views).forEach((key) => {
+          views[key].classList.toggle('active', key === view);
         });
+        tabs.forEach((tab) => {
+          const isActive = tab.dataset.view === view;
+          tab.classList.toggle('active', isActive);
+          tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        updateAddress(view);
       }
 
-      // Button ripple
-      document.querySelectorAll('.btn').forEach((btn) => {
-        btn.addEventListener('click', function (e) {
-          if (reduce) return;
-          const r = btn.getBoundingClientRect();
-          const s = document.createElement('span');
-          s.className = 'spark';
-          const size = Math.max(r.width, r.height);
-          s.style.width = s.style.height = size + 'px';
-          s.style.left = (e.clientX - r.left - size / 2) + 'px';
-          s.style.top = (e.clientY - r.top - size / 2) + 'px';
-          btn.appendChild(s);
-          setTimeout(() => s.remove(), 600);
+      function normalize(text) {
+        return (text || '').trim().toLowerCase();
+      }
+
+      function handleCommand(raw) {
+        const value = normalize(raw);
+        if (!value) {
+          showView('home');
+          return;
+        }
+        if (value === 'skeld://newtab' || value === 'новая вкладка') {
+          showView('home');
+          return;
+        }
+        if (value === 'skeld://settings' || value === 'настройки') {
+          showView('settings');
+          return;
+        }
+        if (value === 'www.д-мастер.лес' || value === 'д-мастер.лес' || value === 'xn--www---71gma4afc0ba4azg.xn--e1akbq') {
+          showView('egg');
+          return;
+        }
+        // Imitation of search: keep current view but show query in bar
+        addressInput.value = raw.trim();
+        suggestions.classList.remove('open');
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          showView(tab.dataset.view);
+          suggestions.classList.remove('open');
         });
       });
 
-      // Starfield canvas
-      const canvas = document.getElementById('starCanvas');
-      const ctx = canvas.getContext('2d');
-      let W = 0, H = 0, stars = [], shooters = [], warp = 0, warpTarget = 0;
-      function resize() {
-        W = canvas.width = window.innerWidth;
-        H = canvas.height = window.innerHeight;
-        const count = Math.min(220, Math.floor(W * H / 5000));
-        stars = Array.from({ length: count }, () => ({
-          x: Math.random() * W,
-          y: Math.random() * H,
-          z: 0.2 + Math.random() * 1.2,
-          r: 0.4 + Math.random() * 1.8,
-          a: 0.2 + Math.random() * 0.8,
-          tw: Math.random() * Math.PI * 2
-        }));
-      }
-      function spawnShooter() {
-        shooters.push({
-          x: Math.random() * W * 0.8,
-          y: Math.random() * H * 0.35,
-          vx: 6 + Math.random() * 6,
-          vy: 2 + Math.random() * 3,
-          life: 0,
-          max: 50 + Math.random() * 30
-        });
-      }
-      function draw() {
-        ctx.clearRect(0, 0, W, H);
-        warp += (warpTarget - warp) * 0.04;
-        const speed = 0.15 + warp * 4.5;
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
-          s.y += speed * s.z;
-          s.tw += 0.02;
-          if (s.y > H + 4) { s.y = -4; s.x = Math.random() * W; }
-          const alpha = s.a * (0.7 + 0.3 * Math.sin(s.tw));
-          ctx.beginPath();
-          if (warp > 0.08) {
-            ctx.strokeStyle = 'rgba(180,220,255,' + (alpha * 0.8) + ')';
-            ctx.lineWidth = s.r;
-            ctx.moveTo(s.x, s.y);
-            ctx.lineTo(s.x - warp * 2 * s.z, s.y - warp * 12 * s.z);
-            ctx.stroke();
-          } else {
-            ctx.fillStyle = 'rgba(255,255,255,' + alpha + ')';
-            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        if (!reduce && Math.random() < 0.012 + warp * 0.01) spawnShooter();
-        for (let i = shooters.length - 1; i >= 0; i--) {
-          const sh = shooters[i];
-          sh.x += sh.vx + warp * 8;
-          sh.y += sh.vy + warp * 3;
-          sh.life += 1;
-          const t = sh.life / sh.max;
-          const alpha = (1 - t) * 0.9;
-          const tail = 90 + warp * 90;
-          const grad = ctx.createLinearGradient(sh.x, sh.y, sh.x - tail, sh.y - tail * 0.35);
-          grad.addColorStop(0, 'rgba(255,255,255,' + alpha + ')');
-          grad.addColorStop(1, 'rgba(120,170,255,0)');
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(sh.x, sh.y);
-          ctx.lineTo(sh.x - tail, sh.y - tail * 0.35);
-          ctx.stroke();
-          if (sh.life > sh.max || sh.x > W + 200 || sh.y > H + 200) shooters.splice(i, 1);
-        }
-        requestAnimationFrame(draw);
-      }
-      resize();
-      window.addEventListener('resize', resize);
-      if (!reduce) requestAnimationFrame(draw);
-      else {
-        ctx.clearRect(0, 0, W, H);
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
-          ctx.fillStyle = 'rgba(255,255,255,' + s.a * 0.6 + ')';
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-        }
-      }
+      engineSwitch.addEventListener('click', () => {
+        applyEngine(currentEngine === 'yandex' ? 'google' : 'yandex');
+      });
 
-      // Warp button
-      const warpBtn = document.getElementById('warpBtn');
-      const warpHint = document.getElementById('warpHint');
-      let warpTimer = 0;
-      warpBtn.addEventListener('click', function () {
-        if (reduce) { showToast('Варп красивый, но у вас включено уменьшение движения.'); return; }
-        warpTarget = warpTarget > 0.5 ? 0 : 1;
-        warpBtn.textContent = warpTarget ? '🛑 Выключить варп' : '🚀 Включить варп';
-        warpHint.textContent = warpTarget ? 'держимся! гиперпространство активно' : 'осторожно, звёзды полетят быстрее';
-        if (warpTarget) {
-          showToast('🚀 Варп включён. Skeld Browser летит быстрее света!');
-          burst(window.innerWidth * 0.75, window.innerHeight * 0.45, 18);
-          clearTimeout(warpTimer);
-          warpTimer = setTimeout(() => {
-            warpTarget = 0;
-            warpBtn.textContent = '🚀 Включить варп';
-            warpHint.textContent = 'осторожно, звёзды полетят быстрее';
-          }, 6000);
+      engineSetting.addEventListener('change', (e) => {
+        applyEngine(e.target.value);
+      });
+
+      mockShield.addEventListener('click', () => {
+        const pressed = mockShield.getAttribute('aria-pressed') === 'true';
+        mockShield.setAttribute('aria-pressed', pressed ? 'false' : 'true');
+        mockShield.style.color = pressed ? '#71717a' : '#e4e4e7';
+        mockShield.title = pressed ? 'AdBlock выключен' : 'AdBlock включён';
+      });
+      mockShield.setAttribute('aria-pressed', 'true');
+
+      toggleHistory.addEventListener('click', () => {
+        const on = toggleHistory.classList.toggle('on');
+        toggleHistory.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+
+      addressInput.addEventListener('focus', () => {
+        if (toggleHistory.classList.contains('on')) suggestions.classList.add('open');
+      });
+
+      addressInput.addEventListener('input', () => {
+        const q = normalize(addressInput.value);
+        let visibleCount = 0;
+        historyItems.forEach((item) => {
+          const text = normalize(item.dataset.query);
+          const show = !q || text.includes(q);
+          item.style.display = show ? 'flex' : 'none';
+          if (show) visibleCount += 1;
+        });
+        suggestions.classList.toggle('open', visibleCount > 0 && toggleHistory.classList.contains('on'));
+      });
+
+      addressInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          suggestions.classList.remove('open');
+          handleCommand(addressInput.value);
+        }
+        if (e.key === 'Escape') {
+          suggestions.classList.remove('open');
+          updateAddress(currentView);
+          addressInput.blur();
         }
       });
 
-      // Click burst / confetti
-      function burst(x, y, count) {
-        if (reduce) return;
-        const colors = ['#4dd8ff', '#8b5cf6', '#ffcf5c', '#ff6bd6', '#34d399', '#ffffff'];
-        for (let i = 0; i < count; i++) {
-          const p = document.createElement('span');
-          const size = 4 + Math.random() * 8;
-          p.style.position = 'fixed';
-          p.style.left = x + 'px';
-          p.style.top = y + 'px';
-          p.style.width = size + 'px';
-          p.style.height = size + 'px';
-          p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
-          p.style.background = colors[Math.floor(Math.random() * colors.length)];
-          p.style.pointerEvents = 'none';
-          p.style.zIndex = '999';
-          p.style.boxShadow = '0 0 10px currentColor';
-          document.body.appendChild(p);
-          const angle = Math.random() * Math.PI * 2;
-          const dist = 40 + Math.random() * 140;
-          const dx = Math.cos(angle) * dist;
-          const dy = Math.sin(angle) * dist - 40;
-          p.animate([
-            { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
-            { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(0.2)', opacity: 0 }
-          ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
-          setTimeout(() => p.remove(), 1300);
-        }
-      }
-      document.addEventListener('click', function (e) {
-        if (reduce) return;
-        if (e.target.closest('a, button, .card, .w-tile')) burst(e.clientX, e.clientY, 10);
+      historyItems.forEach((item) => {
+        item.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+        });
+        item.addEventListener('click', () => {
+          const query = item.dataset.query || '';
+          addressInput.value = query;
+          suggestions.classList.remove('open');
+          handleCommand(query);
+        });
       });
 
-      // Gentle parallax on preview
-      const preview = document.getElementById('previewWindow');
-      if (!reduce && preview && window.matchMedia('(pointer:fine)').matches) {
-        const hero = document.querySelector('.hero');
-        hero.addEventListener('mousemove', (e) => {
-          const r = hero.getBoundingClientRect();
-          const x = (e.clientX - r.left) / r.width - 0.5;
-          const y = (e.clientY - r.top) / r.height - 0.5;
-          preview.style.animation = 'none';
-          preview.style.transform = 'perspective(1200px) rotateY(' + (-6 + x * 8) + 'deg) rotateX(' + (2 - y * 8) + 'deg) translateY(-8px)';
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.address-wrap')) {
+          suggestions.classList.remove('open');
+        }
+      });
+
+      document.getElementById('mockBack').addEventListener('click', () => {
+        showView('home');
+        suggestions.classList.remove('open');
+      });
+
+      document.getElementById('mockReload').addEventListener('click', () => {
+        const body = document.querySelector('.browser-body');
+        body.style.opacity = '0.65';
+        setTimeout(() => { body.style.opacity = ''; }, 120);
+      });
+
+      document.querySelectorAll('[data-fill]').forEach((tile) => {
+        tile.addEventListener('click', () => {
+          const value = tile.getAttribute('data-fill') || '';
+          addressInput.value = value;
+          handleCommand(value);
         });
-        hero.addEventListener('mouseleave', () => {
-          preview.style.animation = '';
-          preview.style.transform = '';
+      });
+
+      // Bento: AdBlock counter
+      const adblockToggle = document.getElementById('adblockToggle');
+      const adblockCount = document.getElementById('adblockCount');
+      const adblockList = document.getElementById('adblockList');
+      let blocked = 24;
+      let adblockOn = true;
+      let adblockTimer = 0;
+
+      function renderAdblockState() {
+        adblockToggle.classList.toggle('on', adblockOn);
+        adblockToggle.setAttribute('aria-pressed', adblockOn ? 'true' : 'false');
+        adblockCount.textContent = String(blocked);
+        adblockList.querySelectorAll('.adblock-item').forEach((item) => {
+          item.classList.toggle('muted', !adblockOn);
+          const badge = item.querySelector('.blocked');
+          if (badge) badge.textContent = adblockOn ? 'заблокирован' : 'пропущен';
         });
       }
+
+      function startAdblockCounter() {
+        clearInterval(adblockTimer);
+        if (reduceMotion) return;
+        adblockTimer = setInterval(() => {
+          if (!adblockOn) return;
+          blocked += Math.floor(Math.random() * 3);
+          if (blocked > 99) blocked = 24;
+          adblockCount.textContent = String(blocked);
+        }, 1800);
+      }
+
+      adblockToggle.addEventListener('click', () => {
+        adblockOn = !adblockOn;
+        if (!adblockOn) blocked = 0;
+        if (adblockOn && blocked === 0) blocked = 24;
+        renderAdblockState();
+      });
+
+      renderAdblockState();
+      startAdblockCounter();
+
+      // Bento: search chips
+      const chips = Array.from(document.querySelectorAll('[data-engine-chip]'));
+      const bentoQuery = document.getElementById('bentoQuery');
+      const queries = {
+        yandex: 'как скачать skeld browser',
+        google: 'how to download skeld browser'
+      };
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const value = chip.getAttribute('data-engine-chip') || 'yandex';
+          chips.forEach((c) => c.classList.toggle('active', c === chip));
+          bentoQuery.textContent = queries[value] || queries.yandex;
+          applyEngine(value);
+        });
+      });
+
+      // Init
+      applyEngine('yandex');
+      showView('home');
     })();
   </script>
 </body>
 </html>
+
