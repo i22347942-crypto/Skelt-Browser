@@ -13,7 +13,7 @@
   const defaults = {
     engine: 'yandex',
     accent: 'indigo',
-    showStars: true,
+    showStars: false,
     showCrew: false,
     showSidebar: true,
     showClock: true,
@@ -126,18 +126,6 @@
   let settingsOpen = false;
   let startVisible = window.__skeldStartVisible !== false;
 
-  function saveAppearance(next) {
-    appearance = normalizeAppearance(next);
-    try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch (e) {}
-    if (api.broadcastPrefs) api.broadcastPrefs({ appearance: appearance });
-  }
-
-  function setAppearance(patch) {
-    saveAppearance(Object.assign({}, appearance, patch || {}));
-    applyVisuals();
-    syncSettings();
-  }
-
   const ENGINES = {
     yandex: 'https://yandex.ru/search/?text=',
     google: 'https://www.google.com/search?q=',
@@ -153,9 +141,48 @@
     } catch (e) { return Object.assign({}, defaults); }
   }
 
-  function saveSettings(next) {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch (e) {}
-    if (api.broadcastPrefs) api.broadcastPrefs(next);
+  function hasStoredSettings() {
+    try { return !!localStorage.getItem(SETTINGS_KEY); } catch (e) { return false; }
+  }
+
+  function persistSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
+
+  // Изменения рассылаются только патчем: получатель сохраняет его у себя
+  // и не шлёт обратно, поэтому лавины prefs:changed больше нет.
+  function updateSettings(patch) {
+    const changed = {};
+    Object.keys(patch || {}).forEach((key) => {
+      if (patch[key] !== undefined && settings[key] !== patch[key]) {
+        settings[key] = patch[key];
+        changed[key] = patch[key];
+      }
+    });
+    persistSettings();
+    if (Object.keys(changed).length && api.broadcastPrefs) api.broadcastPrefs(changed);
+    return changed;
+  }
+
+  function mirrorAppearanceToSettings() {
+    settings.showStars = appearance.effect === 'stars';
+    settings.showClock = appearance.showClock !== false;
+    settings.showTiles = appearance.showQuickLinks !== false;
+    settings.showSidebar = appearance.showSidebar !== false;
+    persistSettings();
+  }
+
+  function persistAppearance() {
+    try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch (e) {}
+    mirrorAppearanceToSettings();
+  }
+
+  function setAppearance(patch) {
+    appearance = normalizeAppearance(Object.assign({}, appearance, patch || {}));
+    persistAppearance();
+    if (api.broadcastPrefs) api.broadcastPrefs({ appearance: appearance });
+    applyVisuals();
+    syncSettings();
   }
 
   // ── История поиска (общая с адресной строкой) ───────────────────────────
@@ -622,8 +649,7 @@
     if (!searchInput.value.trim()) closeSearchBar(false);
   }, 140));
   $('engineSelect').addEventListener('change', () => {
-    settings.engine = $('engineSelect').value;
-    saveSettings(settings);
+    updateSettings({ engine: $('engineSelect').value });
     syncSettings();
   });
 
@@ -677,14 +703,13 @@
     $('setShowClock').checked = appearance.showClock !== false;
     $('setShowTiles').checked = appearance.showQuickLinks !== false;
     $('setShowNewYear').checked = settings.showNewYear !== false;
-    $('setSidebar').checked = settings.showSidebar !== false && appearance.showSidebar !== false;
+    $('setSidebar').checked = appearance.showSidebar !== false;
     $('setAdblock').checked = settings.adblock !== false;
   }
 
   function bindSelect(id, key) {
     $(id).addEventListener('change', () => {
-      settings[key] = $(id).value;
-      saveSettings(settings);
+      updateSettings({ [key]: $(id).value });
       applyVisuals();
       syncSettings();
     });
@@ -696,40 +721,24 @@
   bindSelect('setHomeUrl', 'homeUrl');
 
   $('setSpaceAnim').addEventListener('change', () => {
-    const on = $('setSpaceAnim').checked;
-    settings.showStars = on;
-    saveSettings(settings);
-    setAppearance({ effect: on ? 'stars' : 'none' });
+    setAppearance({ effect: $('setSpaceAnim').checked ? 'stars' : 'none' });
   });
   $('setHomeStars').addEventListener('change', () => {
-    const on = $('setHomeStars').checked;
-    settings.showStars = on;
-    saveSettings(settings);
-    setAppearance({ effect: on ? 'stars' : 'none' });
+    setAppearance({ effect: $('setHomeStars').checked ? 'stars' : 'none' });
   });
   $('setShowClock').addEventListener('change', () => {
-    const on = $('setShowClock').checked;
-    settings.showClock = on;
-    saveSettings(settings);
-    setAppearance({ showClock: on });
+    setAppearance({ showClock: $('setShowClock').checked });
   });
   $('setShowTiles').addEventListener('change', () => {
-    const on = $('setShowTiles').checked;
-    settings.showTiles = on;
-    saveSettings(settings);
-    setAppearance({ showQuickLinks: on });
+    setAppearance({ showQuickLinks: $('setShowTiles').checked });
   });
   $('setShowNewYear').addEventListener('change', () => {
-    settings.showNewYear = $('setShowNewYear').checked;
-    saveSettings(settings);
+    updateSettings({ showNewYear: $('setShowNewYear').checked });
     applyVisuals();
     syncSettings();
   });
   $('setSidebar').addEventListener('change', () => {
-    const on = $('setSidebar').checked;
-    settings.showSidebar = on;
-    saveSettings(settings);
-    if (appearance.showSidebar !== on) setAppearance({ showSidebar: on });
+    setAppearance({ showSidebar: $('setSidebar').checked });
   });
 
   $('goToTiles').addEventListener('click', () => {
@@ -745,9 +754,9 @@
   });
 
   $('setAdblock').addEventListener('change', () => {
-    settings.adblock = $('setAdblock').checked;
-    saveSettings(settings);
-    if (api.toggleAdblock) api.toggleAdblock(settings.adblock);
+    const on = $('setAdblock').checked;
+    updateSettings({ adblock: on });
+    if (api.toggleAdblock) api.toggleAdblock(on);
   });
 
   $('clearData').addEventListener('click', async () => {
@@ -757,12 +766,16 @@
     try {
       if (api.clearBrowserData) await api.clearBrowserData();
       localStorage.removeItem(SETTINGS_KEY);
+      localStorage.removeItem(APPEARANCE_KEY);
       localStorage.removeItem(TILES_KEY);
       localStorage.removeItem(HIDDEN_TILES_KEY);
       localStorage.removeItem(SEARCH_HISTORY_KEY);
       settings = loadSettings();
+      appearance = normalizeAppearance(null);
       searchHistory = [];
       renderTiles();
+      applyVisuals();
+      syncSettings();
     } catch (e) {}
     $('clearData').disabled = false;
     $('clearData').textContent = 'Готово';
@@ -785,22 +798,102 @@
   }
 
   // ── Синхронизация с браузером ───────────────────────────────────────────
-  function handlePrefs(prefs) {
-    if (!prefs) return;
+  const LEGACY_PREF_KEYS = ['engine', 'startup', 'homeUrl', 'showNewYear', 'showCrew', 'adblock'];
+  let receivedLivePrefs = false;
+
+  function buildPrefsSnapshot() {
+    return {
+      appearance: appearance,
+      engine: ENGINES[settings.engine] ? settings.engine : 'yandex',
+      showStars: appearance.effect === 'stars',
+      showClock: appearance.showClock !== false,
+      showTiles: appearance.showQuickLinks !== false,
+      showSidebar: appearance.showSidebar !== false,
+      showNewYear: settings.showNewYear !== false,
+      showCrew: settings.showCrew === true,
+      startup: settings.startup || 'newtab',
+      homeUrl: settings.homeUrl || 'skeld://newtab',
+      adblock: settings.adblock !== false
+    };
+  }
+
+  function applyLegacyPrefs(prefs, includeMirrors) {
+    const keys = includeMirrors
+      ? LEGACY_PREF_KEYS.concat(['showStars', 'showClock', 'showTiles', 'showSidebar'])
+      : LEGACY_PREF_KEYS;
     let changed = false;
-    if (prefs.appearance) {
-      appearance = normalizeAppearance(Object.assign({}, appearance, prefs.appearance));
-      changed = true;
+    keys.forEach((key) => {
+      if (prefs[key] !== undefined && settings[key] !== prefs[key]) {
+        settings[key] = prefs[key];
+        changed = true;
+      }
+    });
+    if (changed) persistSettings();
+    return changed;
+  }
+
+  function applyAppearancePatch(raw) {
+    appearance = normalizeAppearance(Object.assign({}, appearance, raw || {}));
+    persistAppearance();
+  }
+
+  function legacyAppearancePatch(prefs) {
+    const patch = {};
+    if (typeof prefs.showClock === 'boolean') patch.showClock = prefs.showClock;
+    if (typeof prefs.showTiles === 'boolean') patch.showQuickLinks = prefs.showTiles;
+    if (typeof prefs.showSidebar === 'boolean') patch.showSidebar = prefs.showSidebar;
+    if (typeof prefs.showStars === 'boolean') {
+      if (prefs.showStars) patch.effect = 'stars';
+      else if (appearance.effect === 'stars') patch.effect = 'none';
     }
-    const keys = ['engine', 'showStars', 'showCrew', 'showSidebar', 'showClock', 'showTiles', 'showNewYear', 'startup', 'homeUrl', 'adblock'];
-    keys.forEach((k) => { if (prefs[k] !== undefined) { settings[k] = prefs[k]; changed = true; } });
-    if (changed) { applyVisuals(); syncSettings(); }
+    return patch;
+  }
+
+  function handlePrefs(prefs) {
+    if (!prefs || typeof prefs !== 'object') return;
+    receivedLivePrefs = true;
+    const hasAppearance = !!(prefs.appearance && typeof prefs.appearance === 'object');
+    applyLegacyPrefs(prefs, !hasAppearance);
+    if (hasAppearance) {
+      applyAppearancePatch(prefs.appearance);
+    } else if (prefs.showStars !== undefined || prefs.showClock !== undefined ||
+               prefs.showTiles !== undefined || prefs.showSidebar !== undefined) {
+      applyAppearancePatch(legacyAppearancePatch(prefs));
+    }
+    applyVisuals();
+    syncSettings();
+  }
+
+  function applyStartupSnapshot(snap) {
+    if (!snap || typeof snap !== 'object' || receivedLivePrefs) return;
+    const hadStored = hasStoredSettings();
+    const hasAppearance = !!(snap.appearance && typeof snap.appearance === 'object');
+    if (hasAppearance) applyAppearancePatch(snap.appearance);
+    if (hadStored) {
+      // В хранилище вкладок уже есть настройки — отдаём их оболочке,
+      // чтобы обе стороны сошлись на одном состоянии (важно при обновлении с 2.3.1).
+      if (api.broadcastPrefs) api.broadcastPrefs(buildPrefsSnapshot());
+    } else if (applyLegacyPrefs(snap, false)) {
+      persistAppearance();
+    }
+    if (api.toggleAdblock) api.toggleAdblock(settings.adblock !== false);
+    applyVisuals();
+    syncSettings();
   }
 
   if (api.onPrefsChanged) api.onPrefsChanged(handlePrefs);
   else if (api.on) api.on('prefs:changed', handlePrefs);
 
   if (api.on) {
+    api.on('prefs:reset', () => {
+      receivedLivePrefs = true;
+      settings = loadSettings();
+      appearance = normalizeAppearance(null);
+      searchHistory = [];
+      renderTiles();
+      applyVisuals();
+      syncSettings();
+    });
     api.on('skeld:page-state', (state) => {
       const next = !state || state.showStart !== false;
       if (next === startVisible) return;
@@ -811,4 +904,8 @@
 
   applyVisuals();
   syncSettings();
+  if (api.toggleAdblock) api.toggleAdblock(settings.adblock !== false);
+  if (api.getPrefs) {
+    api.getPrefs().then((snap) => { if (snap) applyStartupSnapshot(snap); }).catch(() => {});
+  }
 })();

@@ -35,7 +35,7 @@ const api = {
   setVpn: (payload) => invoke('vpn:set', payload || {}),
   testVpn: () => invoke('vpn:test'),
   broadcastPrefs: (prefs) => send('prefs:changed', prefs),
-  setSidebarVisible: (visible) => send('ui:sidebar-state', !!visible),
+  getPrefs: () => invoke('prefs:get'),
   setTabSleeping: (contentsId, sleeping) => invoke('tabs:setSleeping', { contentsId, sleeping }),
 
   minimize: () => send('window:minimize'),

@@ -67,12 +67,20 @@
     } catch (e) { return { engine: 'yandex', showSidebar: true }; }
   }
 
-  function writeSettings(patch) {
-    try {
-      const next = Object.assign(readSettings(), patch || {});
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-      if (api.broadcastPrefs) api.broadcastPrefs(next);
-    } catch (e) {}
+  function persistSettings(next) {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch (e) {}
+  }
+
+  // Устаревшие ключи skeld_settings_v1 остаются зеркалом оформления
+  // для совместимости, но источник истины — skeld_appearance_v1.
+  function mirrorAppearanceToSettings(a) {
+    const next = Object.assign(readSettings(), {
+      showStars: a.effect === 'stars',
+      showClock: a.showClock !== false,
+      showTiles: a.showQuickLinks !== false,
+      showSidebar: a.showSidebar !== false
+    });
+    persistSettings(next);
   }
 
   function esc(value) {
@@ -140,15 +148,16 @@
     return searchUrl(value);
   }
 
-    function applyEngine() {
-    const s = readSettings();
-    engine = ENGINES[s.engine] ? s.engine : 'yandex';
+  function updateEngineUI() {
     $('enginePill').textContent = 'Поиск: ' + ENGINES[engine].label;
     const addrEngine = $('addrEngine');
     if (addrEngine) addrEngine.textContent = ENGINES[engine].label;
-    const showSidebar = appearance.showSidebar !== false && s.showSidebar !== false;
-    sidebar.classList.toggle('hidden', !showSidebar);
-    if (api.setSidebarVisible) api.setSidebarVisible(showSidebar);
+  }
+
+  function applyEngine() {
+    const s = readSettings();
+    engine = ENGINES[s.engine] ? s.engine : 'yandex';
+    updateEngineUI();
   }
 
   // ── Вкладки ─────────────────────────────────────────────────────────────
@@ -231,8 +240,21 @@
 
   let appearance = loadAppearance();
 
+  // Совместимость с 2.3.1: переключатели часов, плиток и сайдбара хранились
+  // только в skeld_settings_v1 и не попадали в оформление.
+  (function migrateLegacyToggles() {
+    const stored = readSettings();
+    if (stored.showClock === false) appearance.showClock = false;
+    if (stored.showTiles === false) appearance.showQuickLinks = false;
+    if (stored.showSidebar === false) appearance.showSidebar = false;
+    appearance = normalizeAppearance(appearance);
+    try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch (e) {}
+    mirrorAppearanceToSettings(appearance);
+  })();
+
   function saveAppearance() {
     try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch (e) {}
+    mirrorAppearanceToSettings(appearance);
     if (api.broadcastPrefs) api.broadcastPrefs({ appearance: appearance });
   }
 
@@ -283,10 +305,8 @@
     appShell.dataset.contour = appearance.contour || 'rounded';
     appShell.dataset.contourIntensity = appearance.contourIntensity || 'thin';
 
-    // Sidebar visibility (appearance overrides)
-    const showSidebar = appearance.showSidebar !== false && readSettings().showSidebar !== false;
-    sidebar.classList.toggle('hidden', !showSidebar);
-    if (api.setSidebarVisible) api.setSidebarVisible(showSidebar);
+    // Sidebar visibility (источник истины — оформление)
+    sidebar.classList.toggle('hidden', appearance.showSidebar === false);
 
     // Game mode tab sleeping
     applyTabSleeping();
@@ -504,23 +524,8 @@
       if (!el) return;
       el.addEventListener('change', () => { const p = {}; p[key] = el.checked; setAppearance(p); });
     };
-    const bindCheckSync = (id, key, legacyKey) => {
-      const el = $(id); if (!el) return;
-      el.addEventListener('change', () => {
-        const patch = {}; patch[key] = el.checked;
-        setAppearance(patch);
-        if (legacyKey) {
-          try {
-            const st = readSettings();
-            st[legacyKey] = el.checked;
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(st));
-            if (api.broadcastPrefs) api.broadcastPrefs(st);
-          } catch (e) {}
-        }
-      });
-    };
-    bindCheckSync('wClock', 'showClock', 'showClock');
-    bindCheckSync('wLinks', 'showQuickLinks', 'showTiles');
+    bindCheck('wClock', 'showClock');
+    bindCheck('wLinks', 'showQuickLinks');
     bindCheck('wNotes', 'showNotesWidget');
     bindCheck('wRam', 'showRamWidget');
 
@@ -528,16 +533,7 @@
     bindCheck('dLogo', 'showLogo');
     bindCheck('dTileLabels', 'showTileLabels');
     bindCheck('dCompact', 'compact');
-    const dSidebar = $('dSidebar');
-    if (dSidebar) dSidebar.addEventListener('change', () => {
-      setAppearance({ showSidebar: dSidebar.checked });
-      try {
-        const st = readSettings();
-        st.showSidebar = dSidebar.checked;
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(st));
-        if (api.broadcastPrefs) api.broadcastPrefs(st);
-      } catch (e) {}
-    });
+    bindCheck('dSidebar', 'showSidebar');
     bindCheck('dAnimations', 'animations');
     bindCheck('dLite', 'lite');
 
@@ -623,6 +619,21 @@
     syncPageState();
   }
 
+  // loadURL и friends возвращают Promise: ERR_ABORTED при быстром переходе
+  // не должен становиться необработанным исключением в консоли.
+  function safeWebviewCall(fn) {
+    try {
+      const res = fn();
+      if (res && typeof res.catch === 'function') res.catch(() => {});
+      return res;
+    } catch (e) { return null; }
+  }
+
+  function loadWebview(webview, url) {
+    const res = safeWebviewCall(() => webview.loadURL(url));
+    if (res === null) { try { webview.src = url; } catch (e) {} }
+  }
+
   function createTab(url, options) {
     const opts = options || {};
     const id = opts.id || ('tab_' + (++counter) + '_' + Date.now().toString(36));
@@ -646,7 +657,7 @@
     views.appendChild(webview);
     bindWebview(tab);
 
-    try { webview.loadURL(target); } catch (e) { webview.src = target; }
+    loadWebview(webview, target);
     if (opts.activate !== false) switchTab(id); else renderTabs();
     return tab;
   }
@@ -717,7 +728,7 @@
     const target = normalizeInput(url);
     tab.url = target;
     tab.title = 'Загрузка...';
-    try { tab.webview.loadURL(target); } catch (e) { tab.webview.src = target; }
+    loadWebview(tab.webview, target);
     renderTabs();
   }
 
@@ -944,17 +955,15 @@
 
   // ── Кнопки и горячие клавиши ───────────────────────────────────────────
   $('btnNewTab').addEventListener('click', () => createTab(newTabUrl));
-  $('btnBack').addEventListener('click', () => { const t = activeTab(); if (t) try { t.webview.goBack(); } catch (e) {} });
-  $('btnForward').addEventListener('click', () => { const t = activeTab(); if (t) try { t.webview.goForward(); } catch (e) {} });
-  $('btnReload').addEventListener('click', () => { const t = activeTab(); if (t) try { t.webview.reload(); } catch (e) {} });
+  $('btnBack').addEventListener('click', () => { const t = activeTab(); if (t) safeWebviewCall(() => t.webview.goBack()); });
+  $('btnForward').addEventListener('click', () => { const t = activeTab(); if (t) safeWebviewCall(() => t.webview.goForward()); });
+  $('btnReload').addEventListener('click', () => { const t = activeTab(); if (t) safeWebviewCall(() => t.webview.reload()); });
   $('btnHome').addEventListener('click', () => { if (activeTabId) loadUrlInTab(activeTabId, newTabUrl); else createTab(newTabUrl); });
   $('btnSettings').addEventListener('click', () => createTab(settingsUrl));
   $('vpnPill').addEventListener('click', () => createTab(settingsUrl));
   $('btnDownloads').addEventListener('click', () => { if (api.openDownloads) api.openDownloads(); });
   $('btnSideToggle').addEventListener('click', () => {
-    const hidden = sidebar.classList.toggle('hidden');
-    writeSettings({ showSidebar: !hidden });
-    if (api.setSidebarVisible) api.setSidebarVisible(!hidden);
+    setAppearance({ showSidebar: sidebar.classList.contains('hidden') });
   });
   $('winMin').addEventListener('click', () => api.minimize && api.minimize());
   $('winMax').addEventListener('click', () => api.maximize && api.maximize());
@@ -993,11 +1002,11 @@
     if (ctrl && key === 't') { e.preventDefault(); createTab(newTabUrl); }
     else if (ctrl && key === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
     else if (ctrl && key === 'l') { e.preventDefault(); addressBar.focus(); addressBar.select(); }
-    else if (ctrl && key === 'r') { e.preventDefault(); const t = activeTab(); if (t) t.webview.reload(); }
+    else if (ctrl && key === 'r') { e.preventDefault(); const t = activeTab(); if (t) safeWebviewCall(() => t.webview.reload()); }
     else if (ctrl && key === 'd') { e.preventDefault(); addBookmark(); }
     else if (e.key === 'F11') { e.preventDefault(); if (api.toggleFullscreen) api.toggleFullscreen(); }
-    else if (e.altKey && e.key === 'ArrowLeft') { const t = activeTab(); if (t) t.webview.goBack(); }
-    else if (e.altKey && e.key === 'ArrowRight') { const t = activeTab(); if (t) t.webview.goForward(); }
+    else if (e.altKey && e.key === 'ArrowLeft') { const t = activeTab(); if (t) safeWebviewCall(() => t.webview.goBack()); }
+    else if (e.altKey && e.key === 'ArrowRight') { const t = activeTab(); if (t) safeWebviewCall(() => t.webview.goForward()); }
   });
 
   // ── События из главного процесса ───────────────────────────────────────
@@ -1007,9 +1016,9 @@
     api.on('tabs:switch', (data) => switchTab(data.tabId));
     api.on('tabs:close', (data) => closeTab(data.tabId));
     api.on('nav:go', (data) => loadUrlInTab(data.tabId, data.url));
-    api.on('nav:back', (data) => { const t = tabs.find((x) => x.id === data.tabId); if (t) t.webview.goBack(); });
-    api.on('nav:forward', (data) => { const t = tabs.find((x) => x.id === data.tabId); if (t) t.webview.goForward(); });
-    api.on('nav:reload', (data) => { const t = tabs.find((x) => x.id === data.tabId); if (t) t.webview.reload(); });
+    api.on('nav:back', (data) => { const t = tabs.find((x) => x.id === data.tabId); if (t) safeWebviewCall(() => t.webview.goBack()); });
+    api.on('nav:forward', (data) => { const t = tabs.find((x) => x.id === data.tabId); if (t) safeWebviewCall(() => t.webview.goForward()); });
+    api.on('nav:reload', (data) => { const t = tabs.find((x) => x.id === data.tabId); if (t) safeWebviewCall(() => t.webview.reload()); });
     api.on('nav:home', (data) => loadUrlInTab(data.tabId, newTabUrl));
     api.on('webview:fullscreen', (data) => {
       if (data.active && data.contentsId) {
@@ -1025,22 +1034,73 @@
       appShell.classList.toggle('fs-mode', !!data.active);
     });
     api.on('prefs:changed', (prefs) => {
-      if (!prefs) return;
-      if (ENGINES[prefs.engine]) {
+      if (!prefs || typeof prefs !== 'object') return;
+      const st = readSettings();
+      let settingsDirty = false;
+      let appearanceDirty = false;
+
+      if (typeof prefs.engine === 'string' && ENGINES[prefs.engine]) {
+        if (st.engine !== prefs.engine) { st.engine = prefs.engine; settingsDirty = true; }
         engine = prefs.engine;
-        $('enginePill').textContent = 'Поиск: ' + ENGINES[engine].label;
-        const addrEngine = $('addrEngine');
-        if (addrEngine) addrEngine.textContent = ENGINES[engine].label;
+        updateEngineUI();
       }
-      if (typeof prefs.showSidebar === 'boolean') sidebar.classList.toggle('hidden', !prefs.showSidebar);
-      if (prefs.appearance) {
-        appearance = normalizeAppearance(Object.assign({}, appearance, prefs.appearance));
-        applyAppearance();
+      ['startup', 'homeUrl', 'showNewYear', 'showCrew', 'showTiles', 'showClock', 'showSidebar'].forEach((key) => {
+        if (prefs[key] !== undefined && st[key] !== prefs[key]) { st[key] = prefs[key]; settingsDirty = true; }
+      });
+      if (typeof prefs.showStars === 'boolean' && st.showStars !== prefs.showStars) {
+        st.showStars = prefs.showStars; settingsDirty = true;
       }
+      if (prefs.adblock !== undefined) {
+        const adblock = prefs.adblock !== false;
+        if (st.adblock !== adblock) { st.adblock = adblock; settingsDirty = true; }
+        applyAdblockUI(adblock);
+      }
+
+      const hasAppearance = !!(prefs.appearance && typeof prefs.appearance === 'object');
+      if (hasAppearance) {
+        const next = normalizeAppearance(Object.assign({}, appearance, prefs.appearance));
+        if (JSON.stringify(next) !== JSON.stringify(appearance)) appearanceDirty = true;
+        appearance = next;
+        try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch (e) {}
+      } else if (prefs.showClock !== undefined || prefs.showTiles !== undefined ||
+                 prefs.showSidebar !== undefined || prefs.showStars !== undefined) {
+        // Старые ключи-переключатели без объекта оформления.
+        const patch = {};
+        if (typeof prefs.showClock === 'boolean') patch.showClock = prefs.showClock;
+        if (typeof prefs.showTiles === 'boolean') patch.showQuickLinks = prefs.showTiles;
+        if (typeof prefs.showSidebar === 'boolean') patch.showSidebar = prefs.showSidebar;
+        if (typeof prefs.showStars === 'boolean') {
+          if (prefs.showStars) patch.effect = 'stars';
+          else if (appearance.effect === 'stars') patch.effect = 'none';
+        }
+        const next = normalizeAppearance(Object.assign({}, appearance, patch));
+        if (JSON.stringify(next) !== JSON.stringify(appearance)) {
+          appearance = next;
+          try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch (e) {}
+          appearanceDirty = true;
+        }
+      }
+
+      if (hasAppearance || appearanceDirty) {
+        const mirrors = {
+          showStars: appearance.effect === 'stars',
+          showClock: appearance.showClock !== false,
+          showTiles: appearance.showQuickLinks !== false,
+          showSidebar: appearance.showSidebar !== false
+        };
+        Object.keys(mirrors).forEach((key) => {
+          if (st[key] !== mirrors[key]) { st[key] = mirrors[key]; settingsDirty = true; }
+        });
+      }
+      if (settingsDirty) persistSettings(st);
+      if (appearanceDirty) applyAppearance();
     });
-    api.on('ui:sidebar', (data) => {
-      sidebar.classList.toggle('hidden', !data.visible);
-      writeSettings({ showSidebar: !!data.visible });
+    api.on('prefs:reset', () => {
+      appearance = Object.assign({}, APPEARANCE_DEFAULTS);
+      engine = 'yandex';
+      applyEngine();
+      applyAppearance();
+      applyAdblockUI(true);
     });
     api.on('vpn:changed', updateVpnPill);
     api.on('downloads:changed', handleDownloadsChanged);
@@ -1055,6 +1115,17 @@
     pill.title = active
       ? 'VPN / прокси подключён: ' + state.protocol.toUpperCase() + ' ' + state.host + ':' + state.port
       : 'Настроить VPN / прокси';
+  }
+
+  function applyAdblockUI(enabled) {
+    const on = enabled !== false;
+    const pill = $('adblockPill');
+    if (pill) pill.textContent = 'Блокировка рекламы: ' + (on ? 'вкл.' : 'выкл.');
+    const navPill = $('adblockNavPill');
+    if (navPill) {
+      navPill.classList.toggle('off', !on);
+      navPill.title = on ? 'Блокировка рекламы включена' : 'Блокировка рекламы выключена';
+    }
   }
 
   // ── Всплывающий менеджер загрузок ──────────────────────────────────────
@@ -1218,19 +1289,30 @@
 
   if (api.getAdblock) {
     api.getAdblock().then((res) => {
-      const enabled = !res || res.enabled !== false;
-      $('adblockPill').textContent = 'Блокировка рекламы: ' + (enabled ? 'вкл.' : 'выкл.');
-      const navPill = $('adblockNavPill');
-      if (navPill) {
-        navPill.classList.toggle('off', !enabled);
-        navPill.title = enabled ? 'Блокировка рекламы включена' : 'Блокировка рекламы выключена';
-      }
+      applyAdblockUI(!res || res.enabled !== false);
     }).catch(() => {});
   }
+
+  function buildPrefsSnapshot() {
+    const st = readSettings();
+    return {
+      appearance: appearance,
+      engine: ENGINES[st.engine] ? st.engine : 'yandex',
+      showStars: appearance.effect === 'stars',
+      showClock: appearance.showClock !== false,
+      showTiles: appearance.showQuickLinks !== false,
+      showSidebar: appearance.showSidebar !== false,
+      showNewYear: st.showNewYear !== false,
+      showCrew: st.showCrew === true,
+      startup: st.startup || 'newtab',
+      homeUrl: st.homeUrl || 'skeld://newtab',
+      adblock: st.adblock !== false
+    };
+  }
+
   applyEngine();
   applyAppearance();
-  // Передаём оформление во все вкладки: у webview свой localStorage.
-  if (api.broadcastPrefs) api.broadcastPrefs({ appearance: appearance });
+  if (api.broadcastPrefs) api.broadcastPrefs(buildPrefsSnapshot());
   initAppearancePanel();
   renderBookmarks();
   renderHistory();

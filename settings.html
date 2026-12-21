@@ -2,17 +2,20 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Настройки — Skeld Browser</title>
   <link rel="icon" type="image/png" href="build/icon.png">
   <style>
     :root {
-      --bg: #0f1117;
-      --panel: #161a24;
-      --line: #272d3d;
-      --text: #e8ecf6;
-      --muted: #929bb2;
-      --accent: #7c6cff;
+      --bg: #09090b;
+      --panel: #121215;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --accent: #3b82f6;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -32,48 +35,68 @@
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     .wrap { display: flex; width: 100%; height: 100%; min-height: 0; }
-    .nav { width: 250px; flex-shrink: 0; padding: 22px 12px; background: #12151e; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-    .nav h1 { margin: 0 0 18px 10px; font-size: 13px; letter-spacing: 2px; }
+    .nav { width: 250px; flex-shrink: 0; padding: 22px 12px; background: #0d0d10; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+    .nav h1 { margin: 0 0 18px 10px; font-size: 13px; letter-spacing: 2px; color: #e4e4e7; }
     .nav button { padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: left; }
-    .nav button:hover, .nav button.active { background: rgba(124, 108, 255, .2); color: #fff; }
+    .nav button:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .nav button.active { background: rgba(59, 130, 246, 0.12); color: #bfdbfe; }
     .main { flex: 1; min-width: 0; overflow: auto; padding: 28px 38px; }
     .section { display: none; max-width: 700px; }
     .section.active { display: block; }
-    .section h2 { margin: 0 0 6px; font-size: 18px; }
-    .desc { margin: 0 0 22px; color: var(--muted); }
-    .card { padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-bottom: 16px; }
-    .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
-    .row:first-child { padding-top: 0; }
-    .row:last-child { padding-bottom: 0; border-bottom: 0; }
-    .row b { font-weight: 600; }
-    .hint { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .section h2 { margin: 0 0 6px; font-size: 18px; font-weight: 650; letter-spacing: -0.015em; }
+    .desc { margin: 0 0 22px; color: var(--muted); font-size: 12.5px; }
+    .card { padding: 4px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-bottom: 16px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .row:first-child { padding-top: 13px; }
+    .row:last-child { padding-bottom: 13px; border-bottom: 0; }
+    .row b { font-weight: 550; font-size: 12.5px; color: #e4e4e7; }
+    .hint { margin-top: 3px; color: var(--dim); font-size: 11px; line-height: 1.45; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    select, input[type=text], input[type=password], input[type=number] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #10131c; min-width: 220px; outline: none; }
+    select, input[type=text], input[type=password], input[type=number] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0d0d10; color: var(--text); min-width: 220px; outline: none; }
+    select:focus, input[type=text]:focus, input[type=password]:focus, input[type=number]:focus { border-color: rgba(59, 130, 246, 0.55); }
     input[type=number] { min-width: 100px; }
     .vpn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
     .vpn-field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; }
     .vpn-field input, .vpn-field select { width: 100%; min-width: 0; }
     .vpn-status { display: inline-block; margin-left: 8px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
-    .vpn-status.on { border-color: rgba(92, 230, 168, .45); color: #8ff0c2; background: rgba(92, 230, 168, .08); }
-    .vpn-status.off { border-color: rgba(255, 100, 112, .35); color: #ff9aa3; background: rgba(255, 100, 112, .06); }
+    .vpn-status.on { border-color: rgba(52, 211, 153, .45); color: #8ff0c2; background: rgba(52, 211, 153, .08); }
+    .vpn-status.off { border-color: rgba(248, 113, 113, .35); color: #fca5a5; background: rgba(248, 113, 113, .06); }
     .vpn-note { margin-top: 12px; min-height: 17px; color: var(--muted); font-size: 12px; }
     .vpn-note.ok { color: #8ff0c2; }
-    .vpn-note.err { color: #ff9aa3; }
-    .swatches { display: flex; gap: 9px; }
-    .swatch { width: 38px; height: 38px; border: 2px solid transparent; border-radius: 10px; }
-    .swatch.active { border-color: #fff; }
-    .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
-    .toggle input { opacity: 0; width: 0; height: 0; }
-    .toggle span { position: absolute; inset: 0; border-radius: 999px; background: #2c3346; cursor: pointer; transition: .18s; }
-    .toggle span::before { content: ''; position: absolute; left: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%; background: #9aa3be; transition: .18s; }
-    .toggle input:checked + span { background: rgba(124, 108, 255, .45); }
-    .toggle input:checked + span::before { transform: translateX(20px); background: #fff; }
-    .btn { padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }
-    .btn:hover { border-color: rgba(255, 255, 255, .3); }
-    .btn.danger { border-color: rgba(255, 100, 112, .45); color: #ff9aa3; background: rgba(255, 100, 112, .08); }
-    .mono { font-family: Consolas, 'Courier New', monospace; font-size: 12px; word-break: break-all; }
-    .stat { margin-top: 8px; color: var(--muted); }
-    .stat strong { color: var(--text); }
+    .vpn-note.err { color: #fca5a5; }
+    .toggle { position: relative; width: 34px; height: 19px; flex-shrink: 0; }
+    .toggle input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .toggle span {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #27272a;
+      cursor: pointer;
+      transition: background .18s ease, border-color .18s ease;
+    }
+    .toggle span::after {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #a1a1aa;
+      transition: transform .18s ease, background .18s ease;
+    }
+    .toggle input:checked + span { background: var(--accent); border-color: rgba(59, 130, 246, 0.7); }
+    .toggle input:checked + span::after { transform: translateX(15px); background: #fff; }
+    .toggle input:focus-visible + span { outline: 2px solid rgba(59, 130, 246, 0.55); outline-offset: 2px; }
+    .btn { padding: 8px 13px; border: 1px solid var(--line); border-radius: 8px; background: #151518; color: #e4e4e7; font-size: 12px; }
+    .btn:hover { border-color: var(--line-strong); background: #1b1b20; }
+    .btn.danger { border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; background: rgba(239, 68, 68, 0.07); }
+    .btn.danger:hover { background: rgba(239, 68, 68, 0.14); }
+    .mono { font-family: Consolas, 'Courier New', monospace; font-size: 11px; word-break: break-all; }
+    .stat { margin-top: 0; padding: 12px 0; color: var(--muted); font-size: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .stat:last-child { border-bottom: 0; }
+    .stat strong { color: #e4e4e7; font-weight: 550; }
   </style>
 </head>
 <body>
@@ -118,19 +141,19 @@
             <div><select id="setHomeEngine"><option value="yandex">Яндекс</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube Поиск</option></select></div>
           </div>
           <div class="row">
-            <div><b>Часы</b><div class="hint">Время и дата внизу слева</div></div>
+            <div><b>Часы</b><div class="hint">Время и дата по центру стартовой</div></div>
             <label class="toggle"><input type="checkbox" id="setShowClock" checked><span></span></label>
           </div>
           <div class="row">
             <div><b>Звёздный фон</b><div class="hint">Тот же переключатель, что в «Внешний вид»</div></div>
-            <label class="toggle"><input type="checkbox" id="setHomeStars" checked><span></span></label>
+            <label class="toggle"><input type="checkbox" id="setHomeStars"><span></span></label>
           </div>
           <div class="row">
             <div><b>Быстрые закладки</b><div class="hint">Плитки сайтов под поиском</div></div>
             <label class="toggle"><input type="checkbox" id="setShowTiles" checked><span></span></label>
           </div>
           <div class="row">
-            <div><b>Новогодний счётчик</b><div class="hint">Панель «До Нового года» внизу справа</div></div>
+            <div><b>Новогодний счётчик</b><div class="hint">Пилюля «До Нового года» в правом верхнем углу</div></div>
             <label class="toggle"><input type="checkbox" id="setShowNewYear" checked><span></span></label>
           </div>
           <div class="row">
@@ -145,20 +168,14 @@
 
       <section class="section" id="sec-appearance">
         <h2>Внешний вид</h2>
-        <p class="desc">Акцент, анимации и боковая панель.</p>
+        <p class="desc">Темы, обои, контуры и виджеты настраиваются в панели «Оформление» на панели инструментов браузера.</p>
         <div class="card">
           <div class="row">
-            <div><b>Акцентный цвет</b><div class="hint">Применяется ко всему браузеру</div></div>
-            <div class="swatches" id="accentGrid">
-              <button class="swatch" data-accent="indigo" style="background:#7c6cff" title="Фиолетовый"></button>
-              <button class="swatch" data-accent="cyan" style="background:#4aa8ff" title="Голубой"></button>
-              <button class="swatch" data-accent="red" style="background:#ff6470" title="Красный"></button>
-              <button class="swatch" data-accent="green" style="background:#5ce6a8" title="Зелёный"></button>
-            </div>
+            <div><b>Панель «Оформление»</b><div class="hint">8 тем, свои цвета, обои, эффекты, 12 контуров и виджеты — значок палитры рядом с адресной строкой</div></div>
           </div>
           <div class="row">
             <div><b>Анимация космоса</b><div class="hint">Звёзды на стартовой странице</div></div>
-            <label class="toggle"><input type="checkbox" id="setSpaceAnim" checked><span></span></label>
+            <label class="toggle"><input type="checkbox" id="setSpaceAnim"><span></span></label>
           </div>
           <div class="row">
             <div><b>Боковая панель</b><div class="hint">Закладки и заметки слева</div></div>
@@ -217,7 +234,7 @@
             <div class="row-actions">
               <button class="btn" id="vpnClearPassword">Очистить пароль</button>
               <button class="btn" id="vpnTest">Проверить IP</button>
-              <button class="btn" id="vpnSave" style="border-color:rgba(124,108,255,.55);background:rgba(124,108,255,.12)">Сохранить и применить</button>
+              <button class="btn" id="vpnSave" style="border-color:rgba(59,130,246,.55);background:rgba(59,130,246,.12)">Сохранить и применить</button>
             </div>
           </div>
           <div class="vpn-note" id="vpnNote">Локальные адреса и *.local идут напрямую, минуя прокси.</div>

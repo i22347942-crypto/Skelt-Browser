@@ -69,6 +69,7 @@
       setVpn: (payload) => invoke('vpn:set', payload || {}),
       testVpn: () => invoke('vpn:test'),
       broadcastPrefs: (prefs) => send('prefs:changed', prefs),
+      getPrefs: () => invoke('prefs:get'),
       onPrefsChanged: (callback) => {
         const listener = (_event, prefs) => { if (typeof callback === 'function') callback(prefs); };
         ipcRenderer.on('prefs:changed', listener);

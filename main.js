@@ -182,6 +182,21 @@ function vpnFile() {
   return path.join(app.getPath('userData'), 'skeld_vpn_v1.json');
 }
 
+function adblockFile() {
+  return path.join(app.getPath('userData'), 'skeld_adblock_v1.json');
+}
+
+function loadAdblockConfig() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(adblockFile(), 'utf8'));
+    if (raw && typeof raw.enabled === 'boolean') adBlockEnabled = raw.enabled;
+  } catch (e) {}
+}
+
+function saveAdblockConfig() {
+  try { fs.writeFileSync(adblockFile(), JSON.stringify({ enabled: !!adBlockEnabled }), 'utf8'); } catch (e) {}
+}
+
 function encodeSecret(value) {
   const text = String(value || '');
   if (!text) return '';
@@ -384,15 +399,6 @@ app.on('web-contents-created', (_event, contents) => {
   applyDownloads(contents.session);
   applyCDP(contents);
 
-  // Новые webview должны сразу получить актуальные настройки оформления
-  // (у них отдельный localStorage в partition persist:skeld).
-  if (contents.getType() === 'webview') {
-    contents.on('dom-ready', () => {
-      if (!lastPrefs) return;
-      try { contents.send('prefs:changed', lastPrefs); } catch (e) {}
-    });
-  }
-
   contents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(String(url || ''))) send('tabs:open-url', { url });
     return { action: 'deny' };
@@ -487,9 +493,17 @@ ipcMain.handle('nav:go', async (_e, payload) => {
 ipcMain.handle('webview:register', async (_e, payload) => ({ ok: true }));
 ipcMain.handle('emergency:toggleAdblock', async (_e, value) => {
   adBlockEnabled = !!value;
+  saveAdblockConfig();
   return { ok: true, enabled: adBlockEnabled };
 });
 ipcMain.handle('emergency:getAdblock', async () => ({ enabled: adBlockEnabled }));
+
+function broadcastPrefsReset() {
+  webContents.getAllWebContents().forEach((wc) => {
+    if (!wc || wc.isDestroyed() || wc.getType() === 'devtools') return;
+    try { wc.send('prefs:reset'); } catch (e) {}
+  });
+}
 
 async function clearAll() {
   try {
@@ -500,6 +514,10 @@ async function clearAll() {
       await ses.clearStorageData({ storages: ['cookies', 'localstorage', 'cachestorage', 'serviceworkers', 'indexdb'] });
     }
     blockedCount = 0;
+    adBlockEnabled = true;
+    saveAdblockConfig();
+    lastPrefs = null;
+    broadcastPrefsReset();
     return { ok: true };
   } catch (e) {
     return { ok: false, error: String(e && e.message ? e.message : e) };
@@ -581,16 +599,36 @@ ipcMain.handle('downloads:clear', async () => {
   return { ok: true };
 });
 
-function broadcastPrefs(prefs) {
-  if (prefs && typeof prefs === 'object') {
-    lastPrefs = Object.assign({}, lastPrefs || {}, prefs);
-  }
+// Настройки между оболочкой (defaultSession) и вкладками (persist:skeld)
+// передаются ТОЛЬКО патчами: получатель применяет и сохраняет их у себя,
+// но не рассылает обратно. Иначе ui:sidebar / appearance зацикливаются.
+function mergePrefsPatch(base, patch) {
+  const next = Object.assign({}, base || {});
+  Object.keys(patch).forEach((key) => {
+    if (patch[key] === undefined) return;
+    if (key === 'appearance' && patch.appearance && typeof patch.appearance === 'object') {
+      next.appearance = Object.assign({}, next.appearance || {}, patch.appearance);
+    } else {
+      next[key] = patch[key];
+    }
+  });
+  return next;
+}
+
+function broadcastPrefs(prefs, sender) {
+  if (!prefs || typeof prefs !== 'object') return;
+  const patch = {};
+  Object.keys(prefs).forEach((key) => { if (prefs[key] !== undefined) patch[key] = prefs[key]; });
+  if (!Object.keys(patch).length) return;
+  lastPrefs = mergePrefsPatch(lastPrefs, patch);
   webContents.getAllWebContents().forEach((wc) => {
     if (!wc || wc.isDestroyed() || wc.getType() === 'devtools') return;
-    try { wc.send('prefs:changed', lastPrefs); } catch (e) {}
+    if (sender && wc === sender) return;
+    try { wc.send('prefs:changed', patch); } catch (e) {}
   });
 }
-ipcMain.on('prefs:changed', (_e, prefs) => broadcastPrefs(prefs));
+ipcMain.on('prefs:changed', (e, prefs) => broadcastPrefs(prefs, e && e.sender));
+ipcMain.handle('prefs:get', () => (lastPrefs ? JSON.parse(JSON.stringify(lastPrefs)) : null));
 
 ipcMain.handle('vpn:get', () => vpnState());
 ipcMain.handle('vpn:set', async (_e, payload) => {
@@ -629,7 +667,6 @@ ipcMain.handle('tabs:setSleeping', (_e, payload) => {
   } catch (e) {}
   return { ok: true };
 });
-ipcMain.on('ui:sidebar-state', (_e, visible) => send('ui:sidebar', { visible: !!visible }));
 ipcMain.on('window:minimize', () => { if (mainWindow) mainWindow.minimize(); });
 ipcMain.on('window:maximize', () => {
   if (!mainWindow) return;
@@ -643,6 +680,7 @@ ipcMain.on('window:fullscreen', () => {
 
 app.whenReady().then(async () => {
   app.userAgentFallback = chromeUA;
+  loadAdblockConfig();
   setUA(session.defaultSession);
   applyAdBlock(session.defaultSession);
   applyDownloads(session.defaultSession);
