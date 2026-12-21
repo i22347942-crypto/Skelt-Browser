@@ -442,9 +442,27 @@
             <div class="suggestions hidden" id="suggestions"></div>
           </div>
           <div class="nav-group right">
+            <button class="nav-btn dl-trigger" id="btnDownloadsBubble" title="Загрузки">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+              <span class="dl-badge hidden" id="downloadBadge">0</span>
+            </button>
             <button class="nav-btn" id="btnMenu" title="Меню">&#8942;</button>
           </div>
         </nav>
+
+        <div class="downloads-popover hidden" id="downloadsPopover">
+          <div class="dl-head">
+            <span class="dl-head-title">Загрузки</span>
+            <button id="dlOpenFolder" title="Открыть папку загрузок" aria-label="Открыть папку загрузок">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            </button>
+            <button id="dlClear" title="Очистить завершённые" aria-label="Очистить завершённые">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/></svg>
+            </button>
+          </div>
+          <div class="dl-list" id="downloadsList"></div>
+          <div class="dl-empty hidden" id="downloadsEmpty">Нет загрузок</div>
+        </div>
 
         <div class="menu-popover hidden" id="menuPopover">
           <button data-menu="settings">&#9881; Настройки</button>

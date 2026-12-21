@@ -29,6 +29,9 @@ const chromeHints = '"Chromium";v="131", "Not:A-Brand";v="24", "Google Chrome";v
 const headerSessions = new WeakSet();
 const blockedSessions = new WeakSet();
 const downloadSessions = new WeakSet();
+const downloadHooks = new WeakSet();
+const downloadItems = new Map();
+let downloads = [];
 
 function applyHeaders(ses) {
   if (!ses || headerSessions.has(ses)) return;
@@ -77,9 +80,102 @@ function applyAdBlock(ses) {
 }
 
 function applyDownloads(ses) {
-  if (!ses || downloadSessions.has(ses)) return;
-  downloadSessions.add(ses);
-  try { ses.setDownloadPath(customDownloadsPath || app.getPath('downloads')); } catch (e) {}
+  if (!ses) return;
+  if (!downloadSessions.has(ses)) {
+    downloadSessions.add(ses);
+    try { ses.setDownloadPath(customDownloadsPath || app.getPath('downloads')); } catch (e) {}
+  }
+  trackDownloads(ses);
+}
+
+// ── Менеджер загрузок (аналог всплывающего окна Chrome) ──────────────────
+function uniqueSavePath(directory, filename) {
+  const name = path.basename(String(filename || 'download')) || 'download';
+  const ext = path.extname(name);
+  const base = name.slice(0, name.length - ext.length);
+  let candidate = path.join(directory, name);
+  for (let i = 1; fs.existsSync(candidate) && i < 1000; i++) {
+    candidate = path.join(directory, base + ' (' + i + ')' + ext);
+  }
+  return candidate;
+}
+
+function downloadSnapshot() {
+  return downloads.map((d) => Object.assign({}, d));
+}
+
+function broadcastDownloads(event, id) {
+  const payload = { items: downloadSnapshot(), event: event || null, id: id || null };
+  webContents.getAllWebContents().forEach((wc) => {
+    if (!wc || wc.isDestroyed() || wc.getType() === 'devtools') return;
+    try { wc.send('downloads:changed', payload); } catch (e) {}
+  });
+}
+
+function trackDownloads(ses) {
+  if (!ses || downloadHooks.has(ses)) return;
+  downloadHooks.add(ses);
+
+  ses.on('will-download', (event, item) => {
+    const directory = customDownloadsPath || app.getPath('downloads');
+    try { fs.mkdirSync(directory, { recursive: true }); } catch (e) {}
+
+    const name = path.basename(item.getFilename() || 'download') || 'download';
+    const savePath = uniqueSavePath(directory, name);
+    try { item.setSavePath(savePath); } catch (e) {}
+
+    const id = 'dl_' + Date.now().toString(36) + '_' + Math.random().toString(16).slice(2, 7);
+    const now = Date.now();
+    const record = {
+      id,
+      name: path.basename(savePath),
+      savePath,
+      url: item.getURL() || '',
+      total: item.getTotalBytes() || 0,
+      received: item.getReceivedBytes() || 0,
+      state: 'progressing',
+      paused: false,
+      speed: 0,
+      startedAt: now,
+      updatedAt: now
+    };
+    let lastReceived = record.received;
+    downloads.unshift(record);
+    downloadItems.set(id, item);
+    if (downloads.length > 60) {
+      const removed = downloads.splice(60);
+      removed.forEach((d) => downloadItems.delete(d.id));
+    }
+    broadcastDownloads('started', id);
+
+    item.on('updated', () => {
+      const current = downloads.find((d) => d.id === id);
+      if (!current) return;
+      const time = Date.now();
+      current.received = item.getReceivedBytes() || 0;
+      current.total = item.getTotalBytes() || 0;
+      current.paused = item.isPaused();
+      current.state = current.paused ? 'paused' : 'progressing';
+      const elapsed = (time - current.updatedAt) / 1000;
+      if (elapsed > 0) {
+        current.speed = Math.max(0, (current.received - lastReceived) / elapsed);
+        current.updatedAt = time;
+        lastReceived = current.received;
+      }
+      broadcastDownloads('updated', id);
+    });
+
+    item.once('done', (_e, state) => {
+      const current = downloads.find((d) => d.id === id);
+      if (!current) return;
+      current.received = item.getReceivedBytes() || current.received;
+      current.total = item.getTotalBytes() || current.total;
+      current.state = state;
+      current.paused = false;
+      current.speed = 0;
+      broadcastDownloads('done', id);
+    });
+  });
 }
 
 function vpnFile() {
@@ -436,6 +532,53 @@ ipcMain.handle('downloads:openFolder', async () => {
   const target = customDownloadsPath || app.getPath('downloads');
   try { await shell.openPath(target); return { ok: true, path: target }; }
   catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+});
+ipcMain.handle('downloads:get', async () => ({ items: downloadSnapshot() }));
+ipcMain.handle('downloads:cancel', async (_e, id) => {
+  const item = downloadItems.get(id);
+  if (!item) return { ok: false };
+  try { item.cancel(); return { ok: true }; }
+  catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+});
+ipcMain.handle('downloads:pause', async (_e, id) => {
+  const item = downloadItems.get(id);
+  if (!item) return { ok: false };
+  try { item.pause(); return { ok: true }; }
+  catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+});
+ipcMain.handle('downloads:resume', async (_e, id) => {
+  const item = downloadItems.get(id);
+  if (!item) return { ok: false };
+  try { item.resume(); return { ok: true }; }
+  catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+});
+ipcMain.handle('downloads:open', async (_e, id) => {
+  const rec = downloads.find((d) => d.id === id);
+  if (!rec) return { ok: false };
+  try {
+    const error = await shell.openPath(rec.savePath);
+    if (error) return { ok: false, error };
+    return { ok: true };
+  } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+});
+ipcMain.handle('downloads:show', async (_e, id) => {
+  const rec = id ? downloads.find((d) => d.id === id) : null;
+  const target = rec ? rec.savePath : (customDownloadsPath || app.getPath('downloads'));
+  try { shell.showItemInFolder(target); return { ok: true }; }
+  catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+});
+ipcMain.handle('downloads:remove', async (_e, id) => {
+  downloads = downloads.filter((d) => d.id !== id);
+  downloadItems.delete(id);
+  broadcastDownloads('removed', id);
+  return { ok: true };
+});
+ipcMain.handle('downloads:clear', async () => {
+  const finished = downloads.filter((d) => d.state !== 'progressing' && d.state !== 'paused');
+  finished.forEach((d) => downloadItems.delete(d.id));
+  downloads = downloads.filter((d) => d.state === 'progressing' || d.state === 'paused');
+  broadcastDownloads('cleared');
+  return { ok: true };
 });
 
 function broadcastPrefs(prefs) {

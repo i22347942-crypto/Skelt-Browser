@@ -210,6 +210,41 @@ button { cursor: pointer; }
 .menu-popover button:hover { background: rgba(124, 108, 255, .18); }
 .menu-note { padding: 8px 10px 4px; border-top: 1px solid var(--line); margin-top: 4px; color: var(--muted); font-size: 10px; }
 
+/* ── Загрузки (Chrome-подобный popup) ──────────────────────────────────── */
+.nav-btn svg { width: 17px; height: 17px; }
+.dl-trigger { position: relative; display: grid; place-items: center; }
+.dl-badge { position: absolute; right: 1px; bottom: 1px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 9px; font-weight: 700; line-height: 15px; text-align: center; }
+.dl-badge.hidden { display: none; }
+.downloads-popover { position: absolute; top: 49px; right: 12px; width: 380px; max-height: 460px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; background: #1a1f2c; box-shadow: 0 22px 48px rgba(0, 0, 0, .55); z-index: 71; overflow: hidden; animation: pop .14s ease; }
+.downloads-popover.hidden { display: none; }
+.dl-head { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.dl-head-title { flex: 1; font-size: 12px; font-weight: 600; }
+.dl-head button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
+.dl-head button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.dl-head button svg { width: 15px; height: 15px; }
+.dl-list { overflow: auto; padding: 6px; }
+.dl-empty { padding: 26px 12px 28px; color: var(--muted); font-size: 12px; text-align: center; }
+.dl-empty.hidden { display: none; }
+.dl-item { display: flex; gap: 10px; padding: 10px; border-radius: 9px; }
+.dl-item:hover { background: rgba(255, 255, 255, .045); }
+.dl-icon { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 8px; background: rgba(124, 108, 255, .16); color: #b9b0ff; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.dl-icon.completed { background: rgba(92, 230, 168, .14); color: #8ff0c2; }
+.dl-icon.cancelled, .dl-icon.interrupted { background: rgba(255, 100, 112, .12); color: #ff9aa3; }
+.dl-body { flex: 1; min-width: 0; }
+.dl-top { display: flex; align-items: flex-start; gap: 6px; }
+.dl-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 12px; }
+.dl-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.dl-actions button { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; line-height: 1; }
+.dl-actions button:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.dl-meta { margin-top: 3px; color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-track { height: 4px; margin-top: 7px; border-radius: 999px; background: rgba(255, 255, 255, .09); overflow: hidden; }
+.dl-track.done { background: rgba(92, 230, 168, .2); }
+.dl-fill { height: 100%; border-radius: inherit; background: var(--accent); transition: width .2s ease; }
+.dl-track.done .dl-fill { background: #5ce6a8; }
+.dl-track.stopped .dl-fill { background: #ff6470; }
+.dl-track.indeterminate .dl-fill { width: 35% !important; animation: dl-indeterminate 1.1s ease-in-out infinite; }
+@keyframes dl-indeterminate { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
+
 /* ── Контейнер вкладок занимает ВСЁ оставшееся место до низа ──────────── */
 #views,
 #webview-container,
@@ -268,7 +303,8 @@ html.skeld-site-active canvas#starCanvas { display: none !important; }
 .app-shell.fs-mode .side-panel,
 .app-shell.fs-mode .nav-bar,
 .app-shell.fs-mode .statusbar,
-.app-shell.fs-mode .menu-popover { display: none !important; }
+.app-shell.fs-mode .menu-popover,
+.app-shell.fs-mode .downloads-popover { display: none !important; }
 .app-shell.fs-mode .views { position: fixed; inset: 0; z-index: 9000; }
 
 .statusbar { flex-shrink: 0; height: 26px; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: #0d1017; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; z-index: 18; }

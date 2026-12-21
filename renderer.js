@@ -12,6 +12,10 @@
   const sidebar = $('sidebar');
   const sidePanel = $('sidePanel');
   const menuPopover = $('menuPopover');
+  const downloadsPopover = $('downloadsPopover');
+  const downloadsList = $('downloadsList');
+  const downloadsEmpty = $('downloadsEmpty');
+  const downloadBadge = $('downloadBadge');
   const template = $('webviewTemplate');
 
   const SETTINGS_KEY = 'skeld_settings_v1';
@@ -43,6 +47,7 @@
   let searchHistory = loadJSON(SEARCH_HISTORY_KEY, []);
   let sugItems = [];
   let sugIndex = -1;
+  let downloadItems = [];
 
   function loadJSON(key, fallback) {
     try {
@@ -922,9 +927,17 @@
   $('winMax').addEventListener('click', () => api.maximize && api.maximize());
   $('winClose').addEventListener('click', () => api.closeWindow && api.closeWindow());
 
-  $('btnMenu').addEventListener('click', (e) => { e.stopPropagation(); menuPopover.classList.toggle('hidden'); });
+  $('btnMenu').addEventListener('click', (e) => { e.stopPropagation(); menuPopover.classList.toggle('hidden'); downloadsPopover.classList.add('hidden'); });
   menuPopover.addEventListener('click', (e) => e.stopPropagation());
-  document.addEventListener('click', () => { menuPopover.classList.add('hidden'); hideSuggestions(); });
+  $('btnDownloadsBubble').addEventListener('click', (e) => {
+    e.stopPropagation();
+    downloadsPopover.classList.toggle('hidden');
+    menuPopover.classList.add('hidden');
+  });
+  downloadsPopover.addEventListener('click', (e) => e.stopPropagation());
+  $('dlOpenFolder').addEventListener('click', () => api.openDownloads && api.openDownloads());
+  $('dlClear').addEventListener('click', () => api.clearFinishedDownloads && api.clearFinishedDownloads());
+  document.addEventListener('click', () => { menuPopover.classList.add('hidden'); downloadsPopover.classList.add('hidden'); hideSuggestions(); });
   menuPopover.querySelectorAll('button[data-menu]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       menuPopover.classList.add('hidden');
@@ -991,6 +1004,7 @@
       writeSettings({ showSidebar: !!data.visible });
     });
     api.on('vpn:changed', updateVpnPill);
+    api.on('downloads:changed', handleDownloadsChanged);
   }
 
   function updateVpnPill(state) {
@@ -1003,6 +1017,145 @@
       ? 'VPN / прокси подключён: ' + state.protocol.toUpperCase() + ' ' + state.host + ':' + state.port
       : 'Настроить VPN / прокси';
   }
+
+  // ── Всплывающий менеджер загрузок ──────────────────────────────────────
+  function formatBytes(bytes) {
+    const value = Number(bytes) || 0;
+    if (value < 1024) return value + ' Б';
+    const units = ['КБ', 'МБ', 'ГБ'];
+    let size = value / 1024;
+    let unit = 0;
+    while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit++; }
+    return size.toFixed(size >= 100 ? 0 : 1) + ' ' + units[unit];
+  }
+
+  function formatEta(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return 'почти готово';
+    if (seconds < 60) return Math.ceil(seconds) + ' с';
+    if (seconds < 3600) return Math.ceil(seconds / 60) + ' мин';
+    return Math.ceil(seconds / 3600) + ' ч';
+  }
+
+  function downloadExt(name) {
+    const match = /\.([\w]{1,5})$/.exec(String(name || ''));
+    return match ? match[1] : 'file';
+  }
+
+  function downloadMeta(item) {
+    const total = Number(item.total) > 0 ? formatBytes(item.total) : 'неизвестный размер';
+    const received = formatBytes(item.received);
+    if (item.state === 'completed') return received + ' · Завершено';
+    if (item.state === 'cancelled') return 'Отменено';
+    if (item.state === 'interrupted') return received + ' из ' + total + ' · Прервано';
+    if (item.state === 'paused') return received + ' из ' + total + ' · Пауза';
+    const percent = Number(item.total) > 0
+      ? Math.min(100, Math.round((Number(item.received) / Number(item.total)) * 100)) : 0;
+    const parts = [percent + '%', received + ' из ' + total];
+    if (Number(item.speed) > 0) {
+      parts.push(formatBytes(item.speed) + '/с');
+      if (Number(item.total) > 0) {
+        parts.push('осталось ' + formatEta((Number(item.total) - Number(item.received)) / Number(item.speed)));
+      }
+    }
+    return parts.join(' · ');
+  }
+
+  function dlButton(label, title, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = label;
+    btn.title = title;
+    btn.setAttribute('aria-label', title);
+    btn.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    return btn;
+  }
+
+  function handleDownloadsChanged(payload) {
+    if (!payload) return;
+    downloadItems = Array.isArray(payload.items) ? payload.items : [];
+    renderDownloads();
+    if (payload.event === 'started') {
+      downloadsPopover.classList.remove('hidden');
+      menuPopover.classList.add('hidden');
+    }
+  }
+
+  function renderDownloads() {
+    const active = downloadItems.filter((d) => d.state === 'progressing' || d.state === 'paused').length;
+    downloadBadge.textContent = active > 9 ? '9+' : String(active);
+    downloadBadge.classList.toggle('hidden', active === 0);
+    downloadsEmpty.classList.toggle('hidden', downloadItems.length > 0);
+    downloadsList.textContent = '';
+
+    downloadItems.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'dl-item';
+      row.title = item.savePath || item.name;
+
+      const icon = document.createElement('div');
+      icon.className = 'dl-icon ' + item.state;
+      icon.textContent = downloadExt(item.name);
+
+      const body = document.createElement('div');
+      body.className = 'dl-body';
+
+      const top = document.createElement('div');
+      top.className = 'dl-top';
+      const name = document.createElement('div');
+      name.className = 'dl-name';
+      name.textContent = item.name;
+      name.title = item.name;
+
+      const actions = document.createElement('div');
+      actions.className = 'dl-actions';
+      if (item.state === 'progressing' || item.state === 'paused') {
+        actions.appendChild(dlButton(
+          item.paused ? '▶' : '❚❚',
+          item.paused ? 'Продолжить' : 'Пауза',
+          () => {
+            if (item.paused && api.resumeDownload) api.resumeDownload(item.id);
+            else if (!item.paused && api.pauseDownload) api.pauseDownload(item.id);
+          }
+        ));
+        actions.appendChild(dlButton('✕', 'Отменить', () => api.cancelDownload && api.cancelDownload(item.id)));
+      } else {
+        if (item.state === 'completed') {
+          actions.appendChild(dlButton('↗', 'Открыть файл', () => api.openDownload && api.openDownload(item.id)));
+          actions.appendChild(dlButton('⌖', 'Показать в папке', () => api.showDownload && api.showDownload(item.id)));
+        }
+        actions.appendChild(dlButton('✕', 'Убрать из списка', () => api.removeDownload && api.removeDownload(item.id)));
+      }
+      top.appendChild(name);
+      top.appendChild(actions);
+
+      const meta = document.createElement('div');
+      meta.className = 'dl-meta';
+      meta.textContent = downloadMeta(item);
+
+      const track = document.createElement('div');
+      track.className = 'dl-track'
+        + (item.state === 'completed' ? ' done' : '')
+        + ((item.state === 'cancelled' || item.state === 'interrupted') ? ' stopped' : '')
+        + (Number(item.total) <= 0 && item.state === 'progressing' ? ' indeterminate' : '');
+      const fill = document.createElement('div');
+      fill.className = 'dl-fill';
+      const percent = Number(item.total) > 0
+        ? Math.min(100, Math.max(0, (Number(item.received) / Number(item.total)) * 100))
+        : (item.state === 'completed' ? 100 : 0);
+      fill.style.width = percent + '%';
+      track.appendChild(fill);
+
+      body.appendChild(top);
+      body.appendChild(meta);
+      body.appendChild(track);
+      row.appendChild(icon);
+      row.appendChild(body);
+      if (item.state === 'completed') row.addEventListener('dblclick', () => api.openDownload && api.openDownload(item.id));
+      downloadsList.appendChild(row);
+    });
+  }
+
+  if (api.getDownloads) api.getDownloads().then((res) => handleDownloadsChanged(res)).catch(() => {});
 
   if (api.getVpn) api.getVpn().then(updateVpnPill).catch(() => {});
 

@@ -1,1963 +1,527 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Skeld Browser — лёгкий и быстрый браузер для Windows со встроенным блокировщиком рекламы, удобным YouTube и чистым интерфейсом.">
-  <title>Skeld Browser — браузер, который не мешает</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #09090b;
-      --bg-elevated: #121215;
-      --bg-elevated-2: #18181c;
-      --bg-hover: #1c1c21;
-      --line: rgba(255, 255, 255, 0.08);
-      --line-strong: rgba(255, 255, 255, 0.16);
-      --text: #fafafa;
-      --muted: #a1a1aa;
-      --muted-2: #71717a;
-      --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.12);
-      --green: #22c55e;
-      --radius: 16px;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-    body::before {
-      content: '';
-      position: fixed;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 1000px;
-      height: 520px;
-      background: radial-gradient(ellipse at center top, rgba(59, 130, 246, 0.12), transparent 68%);
-      pointer-events: none;
-      z-index: 0;
-    }
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; color: inherit; background: none; border: none; padding: 0; margin: 0; cursor: pointer; }
-    img, svg { display: block; }
-    .container {
-      width: min(1120px, calc(100% - 48px));
-      margin: 0 auto;
-      position: relative;
-      z-index: 1;
-    }
-
-    /* Nav */
-    .nav {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      backdrop-filter: saturate(120%) blur(16px);
-      -webkit-backdrop-filter: saturate(120%) blur(16px);
-      background: rgba(9, 9, 11, 0.72);
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-    }
-    .nav-inner {
-      width: min(1120px, calc(100% - 48px));
-      margin: 0 auto;
-      min-height: 68px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 11px;
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      color: #f4f4f5;
-      flex-shrink: 0;
-    }
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: #18181b;
-      border: 1px solid var(--line-strong);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-    }
-    .brand-mark img { width: 100%; height: 100%; object-fit: cover; }
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .nav-links a {
-      font-size: 14px;
-      color: var(--muted);
-      transition: color 0.2s ease;
-    }
-    .nav-links a:hover { color: var(--text); }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 0 18px;
-      height: 42px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 500;
-      border: 1px solid transparent;
-      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-      white-space: nowrap;
-    }
-    .btn:hover { transform: translateY(-1px); }
-    .btn:active { transform: translateY(0); }
-    .btn-primary {
-      background: #f4f4f5;
-      color: #09090b;
-    }
-    .btn-primary:hover { background: #ffffff; }
-    .btn-secondary {
-      background: transparent;
-      color: var(--text);
-      border-color: var(--line-strong);
-    }
-    .btn-secondary:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.24); }
-    .btn-small { height: 36px; padding: 0 14px; }
-    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
-
-    /* Custom download button */
-    .btn-download {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-      padding: 10px 14px 10px 10px;
-      min-height: 58px;
-      border-radius: 16px;
-      background: #f4f4f5;
-      color: #09090b;
-      border: 1px solid #f4f4f5;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.18);
-      transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      text-align: left;
-    }
-    .btn-download:hover {
-      transform: translateY(-1px);
-      background: #ffffff;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.24);
-    }
-    .btn-download:active { transform: translateY(0); }
-    .btn-download-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      display: grid;
-      place-items: center;
-      background: #09090b;
-      color: #fafafa;
-      flex-shrink: 0;
-    }
-    .btn-download-icon svg { width: 18px; height: 18px; }
-    .btn-download-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .btn-download-title {
-      font-size: 14px;
-      font-weight: 600;
-      line-height: 1.2;
-      letter-spacing: -0.01em;
-      color: #09090b;
-    }
-    .btn-download-sub {
-      font-size: 11px;
-      line-height: 1.3;
-      color: #52525b;
-      font-weight: 500;
-    }
-    .btn-download-arrow {
-      width: 28px;
-      height: 28px;
-      margin-left: 8px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      color: #52525b;
-      background: rgba(9,9,11,0.06);
-      flex-shrink: 0;
-    }
-    .btn-download-arrow svg { width: 15px; height: 15px; }
-
-    /* Hero */
-    .hero {
-      padding: 88px 0 40px;
-    }
-    .hero-inner {
-      max-width: 760px;
-      margin: 0 auto;
-      text-align: center;
-    }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,0.02);
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 500;
-      margin-bottom: 28px;
-    }
-    .eyebrow-dot {
-      width: 6px; height: 6px; border-radius: 50%; background: #22c55e;
-    }
-    h1 {
-      margin: 0;
-      font-size: clamp(40px, 7vw, 76px);
-      line-height: 1.04;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: #fafafa;
-    }
-    .hero-lead {
-      margin: 24px auto 0;
-      max-width: 640px;
-      font-size: 18px;
-      line-height: 1.7;
-      color: var(--muted);
-    }
-    .hero-actions {
-      margin-top: 36px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .hero-note {
-      margin-top: 18px;
-      font-size: 13px;
-      color: var(--muted-2);
-    }
-
-    /* Browser mock */
-    .showcase {
-      margin-top: 64px;
-      padding-bottom: 24px;
-    }
-    .browser {
-      background: #121215;
-      border: 1px solid var(--line-strong);
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 24px 80px rgba(0,0,0,0.45);
-    }
-    .browser-top {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      background: #161618;
-      border-bottom: 1px solid var(--line);
-    }
-    .window-controls {
-      display: flex;
-      gap: 8px;
-      padding-left: 4px;
-      flex-shrink: 0;
-    }
-    .window-controls span {
-      width: 10px; height: 10px; border-radius: 50%; background: #2a2a2f;
-      border: 1px solid rgba(255,255,255,0.06);
-    }
-    .tabs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      flex: 1;
-    }
-    .tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      max-width: 220px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      color: var(--muted);
-      background: transparent;
-      border: 1px solid transparent;
-      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-    }
-    .tab:hover { color: #d4d4d8; background: rgba(255,255,255,0.03); }
-    .tab.active {
-      color: #f4f4f5;
-      background: #1c1c20;
-      border-color: rgba(255,255,255,0.06);
-    }
-    .tab svg { width: 14px; height: 14px; flex-shrink: 0; color: #71717a; }
-    .tab.active svg { color: #a1a1aa; }
-    .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tab-plus {
-      width: 28px; height: 28px;
-      display: grid; place-items: center;
-      border-radius: 7px; color: #71717a;
-      flex-shrink: 0;
-    }
-    .tab-plus:hover { background: rgba(255,255,255,0.04); color: #d4d4d8; }
-    .browser-toolbar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      background: #141416;
-      border-bottom: 1px solid var(--line);
-    }
-    .tool-btn {
-      width: 32px; height: 32px;
-      display: grid; place-items: center;
-      border-radius: 8px;
-      color: #71717a;
-      flex-shrink: 0;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-    .tool-btn:hover { background: rgba(255,255,255,0.05); color: #e4e4e7; }
-    .tool-btn svg { width: 16px; height: 16px; }
-    .address-wrap {
-      flex: 1;
-      min-width: 0;
-      position: relative;
-    }
-    .address-bar {
-      height: 38px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0 12px;
-      background: #0f0f12;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px;
-      transition: border-color 0.2s ease, background-color 0.2s ease;
-    }
-    .address-bar:focus-within {
-      border-color: rgba(59, 130, 246, 0.55);
-      background: #0c0c0f;
-    }
-    .address-icon { color: #71717a; display: grid; place-items: center; flex-shrink: 0; }
-    .address-icon svg { width: 15px; height: 15px; }
-    .address-input {
-      flex: 1;
-      min-width: 0;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #e4e4e7;
-      font-size: 13px;
-      font-family: inherit;
-      padding: 0;
-    }
-    .address-input::placeholder { color: #52525b; }
-    .address-pill {
-      font-size: 11px;
-      color: #71717a;
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.05);
-      white-space: nowrap;
-    }
-    .suggestions {
-      position: absolute;
-      top: calc(100% + 8px);
-      left: 0;
-      right: 0;
-      background: #161619;
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      padding: 6px;
-      display: none;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
-      z-index: 5;
-    }
-    .suggestions.open { display: block; }
-    .suggestion-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      color: #d4d4d8;
-      text-align: left;
-    }
-    .suggestion-item:hover { background: rgba(255,255,255,0.05); }
-    .suggestion-item svg { width: 14px; height: 14px; color: #71717a; flex-shrink: 0; }
-    .suggestion-meta {
-      margin-left: auto;
-      font-size: 11px;
-      color: #71717a;
-    }
-    .toolbar-right {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-left: 4px;
-    }
-
-    .browser-body {
-      min-height: 520px;
-      background: #09090b;
-      position: relative;
-    }
-    .view { display: none; height: 100%; }
-    .view.active { display: block; }
-
-    /* Mock home view */
-    .mock-home {
-      min-height: 520px;
-      padding: 56px 32px 40px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      background:
-        radial-gradient(ellipse 60% 45% at 50% 0%, rgba(59, 130, 246, 0.08), transparent 70%),
-        #09090b;
-    }
-    .mock-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 32px;
-    }
-    .mock-brand img {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-    }
-    .mock-brand span {
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #f4f4f5;
-    }
-    .mock-search {
-      width: min(620px, 100%);
-      height: 52px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 10px 0 18px;
-      background: #141417;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 14px;
-      margin-bottom: 28px;
-    }
-    .mock-search svg { width: 18px; height: 18px; color: #71717a; flex-shrink: 0; }
-    .mock-search-input {
-      flex: 1;
-      min-width: 0;
-      color: #71717a;
-      font-size: 14px;
-    }
-    .engine-select {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.06);
-      font-size: 12px;
-      color: #d4d4d8;
-      white-space: nowrap;
-    }
-    .engine-select:hover { background: rgba(255,255,255,0.07); }
-    .engine-select svg { width: 14px; height: 14px; color: #71717a; }
-    .mock-tiles {
-      width: min(620px, 100%);
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .mock-tile {
-      padding: 18px 14px;
-      border-radius: 14px;
-      background: #141417;
-      border: 1px solid rgba(255,255,255,0.06);
-      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-      text-align: left;
-    }
-    .mock-tile:hover {
-      background: #18181c;
-      border-color: rgba(255,255,255,0.12);
-      transform: translateY(-2px);
-    }
-    .mock-tile-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      margin-bottom: 14px;
-      background: rgba(255,255,255,0.04);
-      color: #d4d4d8;
-    }
-    .mock-tile-icon svg { width: 17px; height: 17px; }
-    .mock-tile-name { font-size: 13px; font-weight: 500; color: #e4e4e7; margin-bottom: 3px; }
-    .mock-tile-url { font-size: 11px; color: #71717a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    /* Settings mock */
-    .mock-settings {
-      min-height: 520px;
-      padding: 28px;
-      display: grid;
-      grid-template-columns: 220px 1fr;
-      gap: 24px;
-    }
-    .settings-side {
-      padding: 10px;
-      border-right: 1px solid var(--line);
-    }
-    .settings-side-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: #71717a;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin: 6px 10px 14px;
-    }
-    .settings-nav-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      color: #a1a1aa;
-      margin-bottom: 2px;
-    }
-    .settings-nav-item.active {
-      background: rgba(255,255,255,0.05);
-      color: #f4f4f5;
-    }
-    .settings-nav-item svg { width: 15px; height: 15px; }
-    .settings-main h3 {
-      margin: 6px 0 6px;
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-    .settings-main p {
-      margin: 0 0 24px;
-      font-size: 14px;
-      color: var(--muted);
-    }
-    .setting-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 24px;
-      padding: 18px 0;
-      border-top: 1px solid var(--line);
-    }
-    .setting-label { font-size: 14px; color: #e4e4e7; margin-bottom: 4px; }
-    .setting-desc { font-size: 13px; color: #71717a; line-height: 1.6; max-width: 420px; }
-    .setting-control { padding-top: 2px; flex-shrink: 0; }
-    .select-mock {
-      height: 36px;
-      padding: 0 12px;
-      border-radius: 8px;
-      background: #18181b;
-      border: 1px solid var(--line-strong);
-      color: #e4e4e7;
-      font-size: 13px;
-      font-family: inherit;
-      min-width: 160px;
-      outline: none;
-    }
-    .select-mock:focus { border-color: rgba(59,130,246,0.55); }
-    .toggle {
-      width: 40px;
-      height: 24px;
-      border-radius: 999px;
-      background: #3f3f46;
-      position: relative;
-      transition: background-color 0.2s ease;
-    }
-    .toggle::after {
-      content: '';
-      position: absolute;
-      top: 3px; left: 3px;
-      width: 18px; height: 18px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 0.2s ease;
-    }
-    .toggle.on { background: #3b82f6; }
-    .toggle.on::after { transform: translateX(16px); }
-
-    /* Easter egg view */
-    .mock-egg {
-      min-height: 520px;
-      padding: 40px 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background:
-        radial-gradient(ellipse 50% 50% at 50% 30%, rgba(34, 197, 94, 0.07), transparent 70%),
-        #09090b;
-    }
-    .egg-card {
-      width: min(560px, 100%);
-      padding: 32px;
-      background: #141417;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 20px;
-      text-align: center;
-    }
-    .egg-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(34,197,94,0.1);
-      border: 1px solid rgba(34,197,94,0.2);
-      color: #86efac;
-      font-size: 12px;
-      font-weight: 500;
-      margin-bottom: 20px;
-    }
-    .egg-badge svg { width: 14px; height: 14px; }
-    .egg-card h3 {
-      margin: 0 0 10px;
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .egg-card p {
-      margin: 0 auto;
-      max-width: 400px;
-      font-size: 14px;
-      line-height: 1.7;
-      color: var(--muted);
-    }
-    .egg-scene {
-      margin-top: 28px;
-      height: 180px;
-      border-radius: 14px;
-      background: linear-gradient(180deg, #101828 0%, #141417 100%);
-      border: 1px solid rgba(255,255,255,0.06);
-      position: relative;
-      overflow: hidden;
-    }
-    .egg-ground {
-      position: absolute;
-      left: 0; right: 0; bottom: 0;
-      height: 56px;
-      background: #181c18;
-      border-top: 1px solid rgba(255,255,255,0.05);
-    }
-    .egg-path {
-      position: absolute;
-      left: 70px; right: 70px; bottom: 54px;
-      height: 2px;
-      background: rgba(255,255,255,0.07);
-    }
-    .egg-path::before, .egg-path::after {
-      content: '';
-      position: absolute;
-      top: -4px;
-      width: 10px; height: 10px; border-radius: 50%;
-      background: #27272a;
-      border: 1px solid rgba(255,255,255,0.14);
-    }
-    .egg-path::before { left: -4px; }
-    .egg-path::after { right: -4px; }
-    .egg-house {
-      position: absolute;
-      right: 52px;
-      bottom: 56px;
-      color: #a1a1aa;
-    }
-    .egg-house svg { width: 42px; height: 42px; }
-    .egg-walker {
-      position: absolute;
-      left: 70px;
-      bottom: 56px;
-      width: 28px;
-      height: 28px;
-      color: #e4e4e7;
-      animation: walk 5s ease-in-out infinite;
-    }
-    .egg-walker svg { width: 28px; height: 28px; }
-    @keyframes walk {
-      0% { transform: translateX(0) scaleX(1); opacity: 0; }
-      8% { opacity: 1; }
-      45% { transform: translateX(320px) scaleX(1); opacity: 1; }
-      50% { transform: translateX(320px) scaleX(1); opacity: 0; }
-      100% { transform: translateX(320px) scaleX(1); opacity: 0; }
-    }
-    .egg-label {
-      position: absolute;
-      top: 16px;
-      left: 16px;
-      font-size: 11px;
-      color: #71717a;
-      font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    }
-    .egg-stars span {
-      position: absolute;
-      width: 2px; height: 2px; border-radius: 50%; background: rgba(255,255,255,0.7);
-    }
-
-    /* Sections */
-    .section {
-      padding: 96px 0;
-    }
-    .section-header {
-      margin-bottom: 40px;
-      max-width: 620px;
-    }
-    .section-kicker {
-      display: inline-block;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--muted);
-      margin-bottom: 16px;
-    }
-    .section-title {
-      margin: 0;
-      font-size: clamp(30px, 4.8vw, 48px);
-      line-height: 1.1;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: #fafafa;
-    }
-    .section-lead {
-      margin: 18px 0 0;
-      font-size: 17px;
-      line-height: 1.75;
-      color: var(--muted);
-    }
-
-    /* Bento */
-    .bento {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .bento-card {
-      background: var(--bg-elevated);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 28px;
-      overflow: hidden;
-      transition: border-color 0.25s ease, background-color 0.25s ease;
-      min-width: 0;
-    }
-    .bento-card:hover {
-      border-color: rgba(255,255,255,0.14);
-      background: #141418;
-    }
-    .span-7 { grid-column: span 7; }
-    .span-5 { grid-column: span 5; }
-    .card-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.06);
-      color: #d4d4d8;
-      margin-bottom: 20px;
-    }
-    .card-icon svg { width: 20px; height: 20px; }
-    .bento-card h3 {
-      margin: 0 0 10px;
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: #f4f4f5;
-    }
-    .bento-card > p {
-      margin: 0;
-      font-size: 15px;
-      line-height: 1.75;
-      color: var(--muted);
-      max-width: 480px;
-    }
-    .card-visual {
-      margin-top: 24px;
-      border-radius: 14px;
-      background: #0c0c0f;
-      border: 1px solid rgba(255,255,255,0.06);
-      overflow: hidden;
-    }
-
-    /* AdBlock visual */
-    .adblock-visual {
-      padding: 20px;
-    }
-    .adblock-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    .adblock-title {
-      font-size: 13px;
-      color: #d4d4d8;
-      font-weight: 500;
-      margin-bottom: 4px;
-    }
-    .adblock-sub {
-      font-size: 12px;
-      color: #71717a;
-    }
-    .adblock-counter {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-    .adblock-number {
-      font-size: 32px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: #fafafa;
-      font-variant-numeric: tabular-nums;
-    }
-    .adblock-counter span:last-child {
-      font-size: 13px;
-      color: #71717a;
-    }
-    .adblock-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .adblock-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(255,255,255,0.02);
-      border: 1px solid rgba(255,255,255,0.04);
-      font-size: 12px;
-      color: #a1a1aa;
-    }
-    .adblock-item svg { width: 14px; height: 14px; color: #71717a; flex-shrink: 0; }
-    .adblock-item .blocked {
-      margin-left: auto;
-      color: #71717a;
-      font-size: 11px;
-      padding: 3px 7px;
-      border-radius: 6px;
-      background: rgba(255,255,255,0.03);
-    }
-    .adblock-item.muted { opacity: 0.45; }
-    .mini-toggle {
-      width: 38px;
-      height: 22px;
-      border-radius: 999px;
-      background: #3f3f46;
-      border: none;
-      position: relative;
-      flex-shrink: 0;
-      transition: background-color 0.2s ease;
-      cursor: pointer;
-    }
-    .mini-toggle::after {
-      content: '';
-      position: absolute;
-      top: 3px; left: 3px;
-      width: 16px; height: 16px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 0.2s ease;
-    }
-    .mini-toggle.on { background: #3b82f6; }
-    .mini-toggle.on::after { transform: translateX(16px); }
-
-    /* YouTube visual */
-    .yt-visual {
-      padding: 18px;
-    }
-    .yt-player {
-      aspect-ratio: 16 / 9;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #1a1a1e 0%, #101012 100%);
-      border: 1px solid rgba(255,255,255,0.06);
-      position: relative;
-      display: grid;
-      place-items: center;
-      margin-bottom: 14px;
-      overflow: hidden;
-    }
-    .yt-play {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.1);
-      display: grid;
-      place-items: center;
-      color: #fafafa;
-    }
-    .yt-play svg { width: 20px; height: 20px; margin-left: 2px; }
-    .yt-bar {
-      position: absolute;
-      left: 14px; right: 14px; bottom: 14px;
-      height: 3px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.1);
-    }
-    .yt-bar-fill {
-      width: 38%;
-      height: 100%;
-      border-radius: 999px;
-      background: #e4e4e7;
-      position: relative;
-    }
-    .yt-bar-fill::after {
-      content: '';
-      position: absolute;
-      right: -4px; top: -3px;
-      width: 9px; height: 9px;
-      border-radius: 50%;
-      background: #fff;
-    }
-    .yt-fullscreen {
-      position: absolute;
-      right: 14px;
-      bottom: 28px;
-      color: #a1a1aa;
-    }
-    .yt-fullscreen svg { width: 16px; height: 16px; }
-    .yt-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 12px;
-      color: #71717a;
-    }
-    .yt-meta-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .yt-dot { width: 3px; height: 3px; border-radius: 50%; background: #52525b; flex-shrink: 0; }
-    .yt-session {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: #a1a1aa;
-      white-space: nowrap;
-    }
-    .yt-session svg { width: 13px; height: 13px; }
-
-    /* Search visual */
-    .search-visual {
-      padding: 18px;
-    }
-    .search-mock-bar {
-      height: 42px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0 14px;
-      background: #161618;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 10px;
-      margin-bottom: 10px;
-    }
-    .search-mock-bar svg { width: 15px; height: 15px; color: #71717a; flex-shrink: 0; }
-    .search-mock-query {
-      font-size: 13px;
-      color: #d4d4d8;
-      min-width: 0;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .search-mock-caret {
-      width: 1px;
-      height: 16px;
-      background: #a1a1aa;
-      animation: blink 1s step-end infinite;
-      flex-shrink: 0;
-    }
-    @keyframes blink { 50% { opacity: 0; } }
-    .search-dropdown {
-      background: #161618;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px;
-      padding: 6px;
-      margin-bottom: 14px;
-    }
-    .search-history-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 8px;
-      border-radius: 7px;
-      font-size: 12px;
-      color: #a1a1aa;
-    }
-    .search-history-item:hover { background: rgba(255,255,255,0.04); }
-    .search-history-item svg { width: 14px; height: 14px; color: #71717a; flex-shrink: 0; }
-    .search-history-item strong { color: #d4d4d8; font-weight: 500; }
-    .engine-chips {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .engine-chip {
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      color: #71717a;
-      background: transparent;
-      border: 1px solid rgba(255,255,255,0.08);
-      transition: all 0.2s ease;
-    }
-    .engine-chip:hover { color: #d4d4d8; border-color: rgba(255,255,255,0.16); }
-    .engine-chip.active {
-      color: #f4f4f5;
-      background: rgba(255,255,255,0.06);
-      border-color: rgba(255,255,255,0.16);
-    }
-
-    /* Custom visual */
-    .custom-visual {
-      padding: 18px;
-      display: grid;
-      grid-template-columns: 1.2fr 0.8fr;
-      gap: 14px;
-    }
-    .custom-panel {
-      padding: 16px;
-      background: #141416;
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 12px;
-    }
-    .custom-panel-title {
-      font-size: 12px;
-      font-weight: 500;
-      color: #d4d4d8;
-      margin-bottom: 14px;
-    }
-    .custom-setting {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 10px 0;
-      border-top: 1px solid rgba(255,255,255,0.05);
-      font-size: 12px;
-      color: #a1a1aa;
-    }
-    .custom-setting:first-of-type { border-top: none; padding-top: 0; }
-    .mini-switch {
-      width: 34px;
-      height: 20px;
-      border-radius: 999px;
-      background: #27272a;
-      position: relative;
-      flex-shrink: 0;
-    }
-    .mini-switch::after {
-      content: '';
-      position: absolute;
-      top: 3px; left: 3px;
-      width: 14px; height: 14px;
-      border-radius: 50%;
-      background: #71717a;
-    }
-    .mini-switch.on { background: rgba(59,130,246,0.35); }
-    .mini-switch.on::after { transform: translateX(14px); background: #93c5fd; }
-    .egg-hint {
-      padding: 18px;
-      background: #141416;
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 160px;
-    }
-    .egg-hint-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      color: #71717a;
-      margin-bottom: 18px;
-    }
-    .egg-hint-label svg { width: 14px; height: 14px; }
-    .egg-hint-code {
-      font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-      font-size: 12px;
-      line-height: 1.8;
-      color: #d4d4d8;
-      padding: 14px;
-      background: #0d0d0f;
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 10px;
-      word-break: break-word;
-    }
-    .egg-hint-code span { color: #71717a; }
-
-    /* CTA */
-    .cta {
-      padding: 32px 0 96px;
-    }
-    .cta-box {
-      padding: 40px;
-      border-radius: 24px;
-      background: #121215;
-      border: 1px solid var(--line);
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 32px;
-    }
-    .cta-copy {
-      max-width: 560px;
-    }
-    .cta-copy h2 {
-      margin: 0;
-      font-size: clamp(28px, 4vw, 42px);
-      line-height: 1.12;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-    }
-    .cta-copy p {
-      margin: 14px 0 0;
-      font-size: 16px;
-      line-height: 1.75;
-      color: var(--muted);
-    }
-    .cta-actions {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    /* Footer */
-    .footer {
-      padding: 28px 0 40px;
-      border-top: 1px solid var(--line);
-    }
-    .footer-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-      flex-wrap: wrap;
-    }
-    .footer-left {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
-    .footer-brand {
-      font-size: 14px;
-      font-weight: 500;
-      color: #d4d4d8;
-    }
-    .footer-copy {
-      font-size: 13px;
-      color: #71717a;
-    }
-    .footer-links {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .footer-links a {
-      font-size: 13px;
-      color: #71717a;
-      transition: color 0.2s ease;
-    }
-    .footer-links a:hover { color: #d4d4d8; }
-
-    /* Reveal */
-    .reveal {
-      opacity: 0;
-      transform: translateY(16px);
-      transition: opacity 0.6s ease, transform 0.6s ease;
-    }
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    @media (max-width: 1020px) {
-      .span-7, .span-5 { grid-column: span 12; }
-      .custom-visual { grid-template-columns: 1fr; }
-      .cta-box { flex-direction: column; align-items: flex-start; }
-    }
-    @media (max-width: 800px) {
-      .hero { padding-top: 56px; }
-      .mock-settings { grid-template-columns: 1fr; padding: 20px; }
-      .settings-side {
-        border-right: none;
-        border-bottom: 1px solid var(--line);
-        padding: 0 0 16px;
-      }
-      .settings-side-items { display: flex; gap: 8px; flex-wrap: wrap; }
-      .settings-nav-item { margin-bottom: 0; }
-      .mock-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .browser-body, .mock-home, .mock-settings, .mock-egg { min-height: 440px; }
-      .egg-walker { animation: walkMobile 5s ease-in-out infinite; }
-      @keyframes walkMobile {
-        0% { transform: translateX(0) scaleX(1); opacity: 0; }
-        8% { opacity: 1; }
-        45% { transform: translateX(180px) scaleX(1); opacity: 1; }
-        50% { transform: translateX(180px) scaleX(1); opacity: 0; }
-        100% { transform: translateX(180px) scaleX(1); opacity: 0; }
-      }
-    }
-    @media (max-width: 680px) {
-      .container, .nav-inner { width: min(1120px, calc(100% - 32px)); }
-      .nav-links { display: none; }
-      .hero { padding: 44px 0 28px; }
-      .hero-lead { font-size: 16px; }
-      .section { padding: 72px 0; }
-      .bento-card { padding: 22px; }
-      .adblock-head { flex-direction: column; align-items: flex-start; }
-      .mock-home { padding: 36px 20px 28px; }
-      .mock-brand span { font-size: 22px; }
-      .tab { max-width: 140px; }
-      .tab.hide-mobile { display: none; }
-      .toolbar-right .tool-btn.hide-mobile { display: none; }
-      .btn-download { width: 100%; max-width: 360px; }
-      .btn-download-arrow { margin-left: auto; }
-      .cta-box { padding: 28px; }
-      .footer-inner { flex-direction: column; align-items: flex-start; }
-      .egg-card { padding: 24px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-      .reveal { opacity: 1; transform: none; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#09090b">
+<meta name="description" content="Skeld Browser — лёгкий браузер для Windows со встроенным VPN, блокировщиком рекламы, удобным менеджером загрузок и глубокой настройкой интерфейса.">
+<title>Skeld Browser — браузер, который подстраивается под тебя</title>
+<link rel="icon" type="image/png" href="icon.png">
+<script>document.documentElement.classList.add('js');</script>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="nav">
-    <div class="nav-inner">
-      <a class="brand" href="#">
-        <span class="brand-mark"><img src="icon.png" alt="" aria-hidden="true"></span>
-        <span>Skeld Browser</span>
+<a class="skip-link" href="#main">Перейти к содержанию</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 3 4.5 7.5v9L12 21l7.5-4.5v-9z"/><path d="M12 8v8"/><path d="m8.5 10 3.5 2 3.5-2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3"/><path d="M20 20v-4h-4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.9 7.8 7 9 4.1-1.2 7-4.6 7-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H13a2 2 0 0 1 0-4h3.5A4.5 4.5 0 0 0 21 8.5C21 5.5 17 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14" cy="7.5" r="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m16 7 3 3"/><path d="m13 10 2 2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4l-.6 5a2.5 2.5 0 0 1-4.4 1.2L14.5 16h-5L8 18.2A2.5 2.5 0 0 1 3.6 17L3 12a4 4 0 0 1 4-4Z"/><path d="M8 12h3"/><path d="M9.5 10.5v3"/><circle cx="15.5" cy="11.5" r=".8"/><circle cx="17.5" cy="13.5" r=".8"/></symbol>
+    <symbol id="i-monitor-off" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/><path d="m4 4 16 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </defs>
+</svg>
+
+<header class="site-header" id="top">
+  <div class="nav-wrap">
+    <a class="brand" href="#top" aria-label="Skeld Browser — на главную">
+      <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-mark"/></svg></span>
+      <span>Skeld Browser</span>
+    </a>
+    <nav class="desktop-nav" aria-label="Основная навигация">
+      <a href="#features">Возможности</a>
+      <a href="#appearance">Оформление</a>
+      <a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-primary btn-sm" href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">
+        <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+        <span>Скачать</span>
       </a>
-      <div class="nav-right">
-        <ul class="nav-links">
-          <li><a href="#features">Возможности</a></li>
-          <li><a href="#download">Обновление</a></li>
-          <li><a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-        </ul>
-        <a class="btn btn-primary btn-small" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Setup.exe" rel="noopener noreferrer">Скачать</a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobileNav">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Мобильная навигация">
+    <a href="#features">Возможности</a>
+    <a href="#appearance">Оформление</a>
+    <a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="container hero-content">
+      <div class="eyebrow reveal">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        <span>Windows 10 и 11 · Бесплатно · Открытый исходный код</span>
+      </div>
+      <h1 class="hero-title reveal">
+        <span class="hero-line">Браузер, который</span>
+        <span class="hero-line muted-line">подстраивается под тебя<span class="accent-dot">.</span></span>
+      </h1>
+      <p class="hero-lead reveal">Лёгкий браузер для Windows со встроенным VPN, блокировщиком рекламы, удобным менеджером загрузок и глубокой настройкой интерфейса.</p>
+      <div class="hero-actions reveal">
+        <a class="btn btn-primary btn-lg" href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+          <span>Скачать для Windows</span>
+        </a>
+        <a class="btn btn-secondary btn-lg" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
+          <span>Исходный код</span>
+        </a>
+      </div>
+      <div class="hero-meta reveal">
+        <span>Skeld Browser</span><span class="meta-sep" aria-hidden="true"></span>
+        <span>Установщик и Portable</span><span class="meta-sep" aria-hidden="true"></span>
+        <span>Без регистрации</span>
       </div>
     </div>
-  </header>
 
-  <main>
-    <section class="hero">
-      <div class="container">
-        <div class="hero-inner reveal">
-          <div class="eyebrow">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>Для Windows 10 и 11</span>
-          </div>
-          <h1>Браузер, который не мешает.</h1>
-          <p class="hero-lead">Лёгкий и быстрый браузер для Windows со встроенным блокировщиком рекламы, удобным YouTube, панелью оформления, собственным VPN/прокси и чистым интерфейсом без лишнего шума.</p>
-                    <div class="hero-actions">
-            <a class="btn-download" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Setup.exe" rel="noopener noreferrer">
-              <span class="btn-download-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 19h14"/></svg>
-              </span>
-              <span class="btn-download-text">
-                <span class="btn-download-title">Скачать для Windows</span>
-                <span class="btn-download-sub">Версия 2.2.0 · установщик для Windows 10/11</span></span>
-              </span>
-              <span class="btn-download-arrow" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-              </span>
-            </a>
-            <a class="btn btn-secondary" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              <span>Посмотреть код на GitHub</span>
-            </a>
-          </div>
-          <p class="hero-note">Версия 2.2.0. Бесплатно. Открытый исходный код. Без аккаунта и лишней настройки.</p>
+    <div class="container preview-container reveal" id="previewSection">
+      <div class="preview-toolbar">
+        <div class="preview-toolbar-copy">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Интерактивное превью</span>
+          <span class="preview-toolbar-hint">Переключите режим, тему или введите запрос в адресную строку</span>
         </div>
-
-        <div class="showcase reveal">
-          <div class="browser" aria-label="Интерактивный превью интерфейса Skeld Browser">
-            <div class="browser-top">
-              <div class="window-controls" aria-hidden="true">
-                <span></span><span></span><span></span>
-              </div>
-              <div class="tabs" role="tablist" aria-label="Вкладки">
-                <button class="tab active" role="tab" aria-selected="true" data-view="home">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
-                  <span>Новая вкладка</span>
-                </button>
-                <button class="tab hide-mobile" role="tab" aria-selected="false" data-view="settings">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 1-2.1-.27l-.13-.13a2 2 0 0 0-2.83 0l-.31.31a2 2 0 0 0 0 2.83l.13.13a2 2 0 0 1 .27 2.1l-.09.15a2 2 0 0 1-1.74 1H2a2 2 0 0 0-2 2v.44a2 2 0 0 0 2 2h.18a2 2 0 0 1 1.74 1l.09.15a2 2 0 0 1-.27 2.1l-.13.13a2 2 0 0 0 0 2.83l.31.31a2 2 0 0 0 2.83 0l.13-.13a2 2 0 0 1 2.1-.27l.15.09a2 2 0 0 1 1 1.74V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 1 2.1.27l.13.13a2 2 0 0 0 2.83 0l.31-.31a2 2 0 0 0 0-2.83l-.13-.13a2 2 0 0 1-.27-2.1l.09-.15a2 2 0 0 1 1.74-1H22a2 2 0 0 0 2-2v-.44a2 2 0 0 0-2-2h-.18a2 2 0 0 1-1.74-1l-.09-.15a2 2 0 0 1 .27-2.1l.13-.13a2 2 0 0 0 0-2.83l-.31-.31a2 2 0 0 0-2.83 0l-.13.13a2 2 0 0 1-2.1.27l-.15-.09a2 2 0 0 1-1-1.74V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-                  <span>Настройки</span>
-                </button>
-                <div class="tab-plus" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                </div>
-              </div>
-            </div>
-
-            <div class="browser-toolbar">
-              <button class="tool-btn" type="button" id="mockBack" aria-label="Назад">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-              </button>
-              <button class="tool-btn hide-mobile" type="button" id="mockReload" aria-label="Обновить">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-              </button>
-              <div class="address-wrap">
-                <div class="address-bar">
-                  <span class="address-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                  </span>
-                  <input class="address-input" id="addressInput" type="text" value="skeld://newtab" placeholder="Введите запрос или адрес" spellcheck="false" autocomplete="off">
-                  <span class="address-pill" id="enginePill">Яндекс</span>
-                </div>
-                <div class="suggestions" id="suggestions" aria-label="Подсказки">
-                  <button class="suggestion-item" type="button" data-query="как включить adblock в skeld browser">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                    <span>как включить adblock в skeld browser</span>
-                    <span class="suggestion-meta">История</span>
-                  </button>
-                  <button class="suggestion-item" type="button" data-query="youtube fullscreen">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                    <span>youtube fullscreen</span>
-                    <span class="suggestion-meta">История</span>
-                  </button>
-                  <button class="suggestion-item" type="button" data-query="www.д-мастер.лес">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                    <span>www.д-мастер.лес</span>
-                    <span class="suggestion-meta">История</span>
-                  </button>
-                </div>
-              </div>
-              <div class="toolbar-right">
-                <button class="tool-btn hide-mobile" type="button" id="mockShield" aria-label="AdBlock включён" title="AdBlock">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-                </button>
-              </div>
-            </div>
-            <div class="browser-body">
-              <div class="view active" id="view-home">
-                <div class="mock-home">
-                  <div class="mock-brand">
-                    <img src="icon.png" alt="" aria-hidden="true">
-                    <span>Skeld Browser</span>
-                  </div>
-                  <div class="mock-search">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                    <div class="mock-search-input" id="mockSearchText">Искать в Яндекс или ввести адрес</div>
-                    <button class="engine-select" type="button" id="engineSwitch" aria-label="Переключить поисковик">
-                      <span id="engineSwitchLabel">Яндекс</span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </button>
-                  </div>
-                  <div class="mock-tiles">
-                    <button class="mock-tile" type="button" data-fill="youtube.com">
-                      <div class="mock-tile-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></svg>
-                      </div>
-                      <div class="mock-tile-name">YouTube</div>
-                      <div class="mock-tile-url">youtube.com</div>
-                    </button>
-                    <button class="mock-tile" type="button" data-fill="github.com/122347942-crypto/Skeld-Browser">
-                      <div class="mock-tile-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-                      </div>
-                      <div class="mock-tile-name">GitHub</div>
-                      <div class="mock-tile-url">репозиторий</div>
-                    </button>
-                    <button class="mock-tile" type="button" data-fill="web.telegram.org">
-                      <div class="mock-tile-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg>
-                      </div>
-                      <div class="mock-tile-name">Telegram</div>
-                      <div class="mock-tile-url">web.telegram.org</div>
-                    </button>
-                    <button class="mock-tile" type="button" data-fill="skeld://settings">
-                      <div class="mock-tile-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 1-2.1-.27l-.13-.13a2 2 0 0 0-2.83 0l-.31.31a2 2 0 0 0 0 2.83l.13.13a2 2 0 0 1 .27 2.1l-.09.15a2 2 0 0 1-1.74 1H2a2 2 0 0 0-2 2v.44a2 2 0 0 0 2 2h.18a2 2 0 0 1 1.74 1l.09.15a2 2 0 0 1-.27 2.1l-.13.13a2 2 0 0 0 0 2.83l.31.31a2 2 0 0 0 2.83 0l.13-.13a2 2 0 0 1 2.1-.27l.15.09a2 2 0 0 1 1 1.74V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 1 2.1.27l.13.13a2 2 0 0 0 2.83 0l.31-.31a2 2 0 0 0 0-2.83l-.13-.13a2 2 0 0 1-.27-2.1l.09-.15a2 2 0 0 1 1.74-1H22a2 2 0 0 0 2-2v-.44a2 2 0 0 0-2-2h-.18a2 2 0 0 1-1.74-1l-.09-.15a2 2 0 0 1 .27-2.1l.13-.13a2 2 0 0 0 0-2.83l-.31-.31a2 2 0 0 0-2.83 0l-.13.13a2 2 0 0 1-2.1.27l-.15-.09a2 2 0 0 1-1-1.74V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-                      </div>
-                      <div class="mock-tile-name">Настройки</div>
-                      <div class="mock-tile-url">skeld://settings</div>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="view" id="view-settings">
-                <div class="mock-settings">
-                  <aside class="settings-side">
-                    <div class="settings-side-title">Настройки</div>
-                    <div class="settings-side-items">
-                      <div class="settings-nav-item active">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                        <span>Поиск</span>
-                      </div>
-                      <div class="settings-nav-item">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
-                        <span>Конфиденциальность</span>
-                      </div>
-                      <div class="settings-nav-item">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg>
-                        <span>Внешний вид</span>
-                      </div>
-                      <div class="settings-nav-item">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
-                        <span>VPN / прокси</span>
-                      </div>
-                    </div>
-                  </aside>
-                  <div class="settings-main">
-                    <h3>Поиск</h3>
-                    <p>Выберите поисковую систему по умолчанию для адресной строки и стартовой страницы.</p>
-                    <div class="setting-row">
-                      <div>
-                        <div class="setting-label">Поисковая система</div>
-                        <div class="setting-desc">Используется, когда вы вводите запрос, а не адрес сайта.</div>
-                      </div>
-                      <div class="setting-control">
-                        <select class="select-mock" id="engineSetting">
-                          <option value="yandex" selected>Яндекс</option>
-                          <option value="google">Google</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="setting-row">
-                      <div>
-                        <div class="setting-label">Подсказки из истории</div>
-                        <div class="setting-desc">Показывать прошлые запросы прямо под адресной строкой.</div>
-                      </div>
-                      <div class="setting-control">
-                        <button class="toggle on" type="button" id="toggleHistory" aria-pressed="true" aria-label="Подсказки из истории"></button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="view" id="view-egg">
-                <div class="mock-egg">
-                  <div class="egg-card">
-                    <div class="egg-badge">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
-                      <span>Пасхалка найдена</span>
-                    </div>
-                    <h3>www.д-мастер.лес</h3>
-                    <p>В настоящем Skeld Browser этот адрес открывает локальную страницу с небольшой анимацией и сюрпризом для внимательных.</p>
-                    <div class="egg-scene" aria-hidden="true">
-                      <div class="egg-label">локальная страница</div>
-                      <div class="egg-stars">
-                        <span style="top:18px;left:40px;"></span>
-                        <span style="top:34px;left:140px;"></span>
-                        <span style="top:22px;left:280px;"></span>
-                        <span style="top:52px;right:120px;"></span>
-                        <span style="top:30px;right:48px;"></span>
-                      </div>
-                      <div class="egg-path"></div>
-                      <div class="egg-walker">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="m9 20 2-6 2 1 2 5"/><path d="m7 14 3-3 2 1 3-1 2 2"/><path d="m10 10 1-3 3 1"/></svg>
-                      </div>
-                      <div class="egg-house">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                      </div>
-                      <div class="egg-ground"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="segmented" role="group" aria-label="Режим интерфейса">
+          <button class="seg-btn active" type="button" data-mode="normal" aria-pressed="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>
+            <span>Обычный</span>
+          </button>
+          <button class="seg-btn" type="button" data-mode="game" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg>
+            <span>Game</span>
+          </button>
         </div>
       </div>
-    </section>
 
-    <section class="section" id="features">
-      <div class="container">
-        <div class="section-header reveal">
-          <span class="section-kicker">Возможности</span>
-          <h2 class="section-title">Только то, что нужно в браузере.</h2>
-          <p class="section-lead">Никаких лишних панелей и навязчивых сервисов. Skeld Browser сосредоточен на скорости, спокойном интерфейсе, настройке оформления и удобной повседневной работе — включая собственный VPN/прокси для вкладок.</p>
+      <div class="preview-window" id="previewWindow" data-mode="normal" data-theme="midnight" data-contour="rounded" data-wallpaper="mountains">
+        <div class="pw-titlebar">
+          <div class="pw-brand">
+            <span class="pw-logo">SKELD</span>
+            <span class="pw-brand-sub">Browser</span>
+          </div>
+          <div class="pw-tabs">
+            <div class="pw-tab active">
+              <span class="tab-dot" aria-hidden="true"></span>
+              <span class="tab-title" id="pwTabTitle">Новая вкладка</span>
+            </div>
+            <div class="pw-tab">
+              <span class="tab-dot" aria-hidden="true"></span>
+              <span class="tab-title">YouTube</span>
+            </div>
+            <button class="pw-tab-add" type="button" aria-label="Новая вкладка">+</button>
+          </div>
+          <div class="pw-controls" aria-hidden="true"><span></span><span></span><span></span></div>
         </div>
 
-        <div class="bento">
-          <article class="bento-card span-7 reveal">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-            <h3>Встроенный AdBlock</h3>
-            <p>Блокирует рекламу и трекеры на уровне движка. Страницы загружаются чище, а читать и смотреть становится спокойнее.</p>
-            <div class="card-visual adblock-visual">
-              <div class="adblock-head">
-                <div>
-                  <div class="adblock-title">Защита на этой странице</div>
-                  <div class="adblock-sub">Блокировка рекламных запросов</div>
-                </div>
-                <button class="mini-toggle on" type="button" id="adblockToggle" aria-pressed="true" aria-label="Включить блокировку рекламы"></button>
-              </div>
-              <div class="adblock-counter">
-                <div class="adblock-number" id="adblockCount">24</div>
-                <span>запросов заблокировано</span>
-              </div>
-              <div class="adblock-list" id="adblockList">
-                <div class="adblock-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
-                  <span>ads.example.com/banner.js</span>
-                  <span class="blocked">заблокирован</span>
-                </div>
-                <div class="adblock-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
-                  <span>tracker.network/collect</span>
-                  <span class="blocked">заблокирован</span>
-                </div>
-                <div class="adblock-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
-                  <span>popup.delivery/widget</span>
-                  <span class="blocked">заблокирован</span>
-                </div>
-              </div>
-            </div>
-          </article>
+        <div class="pw-nav">
+          <div class="pw-nav-btns" aria-hidden="true">
+            <button class="pw-icon-btn" type="button" aria-label="Назад"><svg class="icon"><use href="#i-arrow-left"/></svg></button>
+            <button class="pw-icon-btn" type="button" aria-label="Вперёд"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
+            <button class="pw-icon-btn" type="button" aria-label="Обновить"><svg class="icon"><use href="#i-refresh"/></svg></button>
+            <button class="pw-icon-btn" type="button" aria-label="Домой"><svg class="icon"><use href="#i-home"/></svg></button>
+          </div>
+          <div class="pw-address">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="pwSearch" type="text" placeholder="Поиск или адрес сайта" autocomplete="off" spellcheck="false" aria-label="Поиск или адрес сайта в превью">
+            <span class="pw-engine">Яндекс</span>
+            <div class="pw-suggestions" id="pwSuggestions"></div>
+          </div>
+          <div class="pw-tools">
+            <span class="pw-pill" title="Блокировка рекламы включена">AdBlock</span>
+            <button class="pw-tool pw-dl" id="pwDownloadBtn" type="button" title="Загрузки" aria-label="Показать загрузку">
+              <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+                <circle class="ring-track" cx="18" cy="18" r="15"/>
+                <circle class="ring-fill" id="pwDlRing" cx="18" cy="18" r="15"/>
+              </svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+            </button>
+            <button class="pw-tool active" id="pwAppearanceBtn" type="button" title="Оформление" aria-label="Открыть панель Оформление" aria-expanded="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>
+            </button>
+            <button class="pw-tool" type="button" title="Меню" aria-label="Меню браузера">
+              <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+            </button>
+          </div>
+        </div>
 
-          <article class="bento-card span-5 reveal">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="m8 21 4-4 4 4"/></svg>
+        <div class="pw-body">
+          <div class="pw-main" id="pwMain">
+            <div class="pw-scene" aria-hidden="true">
+              <div class="pw-sky"></div>
+              <div class="pw-stars"></div>
+              <div class="pw-orb"></div>
+              <svg class="pw-landscape" viewBox="0 0 900 600" preserveAspectRatio="xMidYMax slice">
+                <path d="M0 470 L120 360 L230 430 L360 300 L470 410 L610 330 L760 440 L900 350 L900 600 L0 600 Z" fill="var(--hill-3)"/>
+                <path d="M0 520 L150 420 L280 490 L420 380 L560 480 L720 400 L900 500 L900 600 L0 600 Z" fill="var(--hill-2)"/>
+                <path d="M0 560 L180 490 L340 540 L520 470 L700 540 L900 480 L900 600 L0 600 Z" fill="var(--hill-1)"/>
+              </svg>
+              <div class="pw-overlay"></div>
             </div>
-            <h3>YouTube без ограничений</h3>
-            <p>Полноэкранный режим без рамок, нормальная работа аккаунта и сохранение сессии после перезапуска браузера.</p>
-            <div class="card-visual yt-visual">
-              <div class="yt-player">
-                <div class="yt-play" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="7,5 19,12 7,19"/></svg>
-                </div>
-                <div class="yt-fullscreen" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-                </div>
-                <div class="yt-bar"><div class="yt-bar-fill"></div></div>
+
+            <div class="pw-start" id="pwStart">
+              <div class="pw-clock-widget" id="pwClockWidget">
+                <div class="pw-clock-time" id="pwClockTime">21:09</div>
+                <div class="pw-clock-date" id="pwClockDate">суббота, 20 декабря</div>
               </div>
-              <div class="yt-meta">
-                <div class="yt-meta-left">
-                  <span>12:48</span>
-                  <span class="yt-dot" aria-hidden="true"></span>
-                  <span>1080p</span>
+              <div class="pw-tiles" id="pwTiles">
+                <button class="pw-tile" type="button" data-fill="youtube.com" style="--tile-color:#fca5a5">
+                  <span class="pw-tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+                  <span>YouTube</span>
+                </button>
+                <button class="pw-tile" type="button" data-fill="github.com/i22347942-crypto/Skelt-Browser" style="--tile-color:#e4e4e7">
+                  <span class="pw-tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg></span>
+                  <span>GitHub</span>
+                </button>
+                <button class="pw-tile" type="button" data-fill="настройки оформления" style="--tile-color:#93c5fd">
+                  <span class="pw-tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></span>
+                  <span>Оформление</span>
+                </button>
+                <button class="pw-tile" type="button" data-fill="менеджер загрузок" style="--tile-color:#86efac">
+                  <span class="pw-tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
+                  <span>Загрузки</span>
+                </button>
+              </div>
+              <div class="pw-notes hidden" id="pwNotes">
+                <div class="pw-mini-head"><span>Заметки</span><span>локально</span></div>
+                <p>Собрать заметки о новой теме и сохранить в браузере.</p>
+              </div>
+              <div class="pw-ram hidden" id="pwRam">
+                <div class="pw-mini-head"><span>Сон вкладок</span><span>Game</span></div>
+                <div>Фоновые вкладки на паузе</div>
+                <div class="pw-mini-line"><i></i></div>
+              </div>
+            </div>
+
+            <div class="pw-results hidden" id="pwResults">
+              <div class="pw-results-head">
+                <button class="pw-results-back" id="pwResultsBack" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                  <span>Назад</span>
+                </button>
+                <span class="pw-results-query" id="pwResultsQuery"></span>
+              </div>
+              <div class="pw-result-list">
+                <a class="pw-result" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">
+                  <div class="pw-result-source">github.com/i22347942-crypto/Skelt-Browser</div>
+                  <div class="pw-result-title">Skeld Browser — официальный репозиторий</div>
+                  <div class="pw-result-desc">Исходный код браузера, релизы для Windows и история обновлений.</div>
+                </a>
+                <a class="pw-result" href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">
+                  <div class="pw-result-source">github.com/i22347942-crypto/Skelt-Browser/releases</div>
+                  <div class="pw-result-title">Загрузка Skeld Browser для Windows</div>
+                  <div class="pw-result-desc">Установщик и портативная версия. Открытый исходный код, без регистрации.</div>
+                </a>
+                <a class="pw-result" href="https://github.com/i22347942-crypto/Skelt-Browser#readme" target="_blank" rel="noopener noreferrer">
+                  <div class="pw-result-source">Skeld Browser · документация</div>
+                  <div class="pw-result-title">Оформление, темы и режим Game</div>
+                  <div class="pw-result-desc">Как настроить панель «Оформление», обои, контуры, виджеты и сон фоновых вкладок.</div>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <aside class="pw-panel" id="pwPanel" aria-label="Панель Оформление">
+            <div class="pw-panel-head">
+              <span>Оформление</span>
+              <button id="pwPanelClose" type="button" aria-label="Закрыть панель Оформление">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+            <div class="pw-panel-tabs" role="tablist" aria-label="Разделы оформления">
+              <button class="pw-tab-btn active" type="button" role="tab" aria-selected="true" data-ptab="themes">Темы</button>
+              <button class="pw-tab-btn" type="button" role="tab" aria-selected="false" data-ptab="wallpapers">Обои</button>
+              <button class="pw-tab-btn" type="button" role="tab" aria-selected="false" data-ptab="contour">Контур</button>
+              <button class="pw-tab-btn" type="button" role="tab" aria-selected="false" data-ptab="widgets">Виджеты</button>
+              <button class="pw-tab-btn" type="button" role="tab" aria-selected="false" data-ptab="details">Детали</button>
+            </div>
+            <div class="pw-panel-body">
+              <div class="pw-pane active" data-ppane="themes">
+                <div class="pw-theme-grid">
+                  <button class="pw-theme active" type="button" data-theme="midnight">
+                    <span class="pw-theme-thumb" style="--t1:#0b1220;--t2:#1e293b;--t3:#0a0d14;--t4:#0f172a"></span>Полночь
+                  </button>
+                  <button class="pw-theme" type="button" data-theme="twilight">
+                    <span class="pw-theme-thumb" style="--t1:#1a1026;--t2:#3b2438;--t3:#0d0a12;--t4:#21172b"></span>Сумерки
+                  </button>
+                  <button class="pw-theme" type="button" data-theme="forest">
+                    <span class="pw-theme-thumb" style="--t1:#07120f;--t2:#16352a;--t3:#060c0a;--t4:#0d241d"></span>Чаща
+                  </button>
+                  <button class="pw-theme" type="button" data-theme="lagoon">
+                    <span class="pw-theme-thumb" style="--t1:#06141a;--t2:#123740;--t3:#050d10;--t4:#0b252d"></span>Лагуна
+                  </button>
+                  <button class="pw-theme" type="button" data-theme="sakura">
+                    <span class="pw-theme-thumb" style="--t1:#1d1218;--t2:#3d2130;--t3:#0f0a0d;--t4:#2b1924"></span>Сакура
+                  </button>
+                  <button class="pw-theme" type="button" data-theme="lighthouse">
+                    <span class="pw-theme-thumb" style="--t1:#0a1324;--t2:#3d2c21;--t3:#080b11;--t4:#131c2b"></span>Маяк
+                  </button>
+                  <button class="pw-theme" type="button" data-theme="aurora">
+                    <span class="pw-theme-thumb" style="--t1:#051316;--t2:#0e2f31;--t3:#040b0d;--t4:#0a2124"></span>Сияние
+                  </button>
+                  <button class="pw-theme" type="button" data-theme="custom">
+                    <span class="pw-theme-thumb" style="--t1:#09090b;--t2:#1e3a8a;--t3:#08090d;--t4:#111827"></span>Свои цвета
+                  </button>
                 </div>
-                <span class="yt-session">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-                  Сессия сохранена
+              </div>
+
+              <div class="pw-pane" data-ppane="wallpapers">
+                <div class="pw-wall-grid">
+                  <button class="pw-wall active" type="button" data-wallpaper="mountains">
+                    <span class="pw-wall-preview mountains" aria-hidden="true"></span>
+                    <span>Ночные горы</span>
+                  </button>
+                  <button class="pw-wall" type="button" data-wallpaper="stars">
+                    <span class="pw-wall-preview stars" aria-hidden="true"></span>
+                    <span>Звёздное небо</span>
+                  </button>
+                  <button class="pw-wall" type="button" data-wallpaper="fog">
+                    <span class="pw-wall-preview fog" aria-hidden="true"></span>
+                    <span>Лёгкий туман</span>
+                  </button>
+                </div>
+                <p class="pw-pane-note">В браузере можно загрузить своё изображение с ПК или вставить ссылку.</p>
+              </div>
+
+              <div class="pw-pane" data-ppane="contour">
+                <div class="pw-contour-grid">
+                  <button class="pw-contour active" type="button" data-contour="rounded" title="Мягкая" aria-label="Контур: Мягкая" style="--shape-radius:6px"></button>
+                  <button class="pw-contour" type="button" data-contour="cut" title="Срез" aria-label="Контур: Срез" style="--shape-radius:7px 2px 7px 2px"></button>
+                  <button class="pw-contour" type="button" data-contour="square" title="Прямая" aria-label="Контур: Прямая" style="--shape-radius:2px"></button>
+                  <button class="pw-contour" type="button" data-contour="capsule" title="Капсула" aria-label="Контур: Капсула" style="--shape-radius:999px"></button>
+                  <button class="pw-contour" type="button" data-contour="blade" title="Лезвие" aria-label="Контур: Лезвие" style="--shape-radius:2px 9px 2px 9px"></button>
+                  <button class="pw-contour" type="button" data-contour="leaf" title="Лист" aria-label="Контур: Лист" style="--shape-radius:1px 10px 1px 10px"></button>
+                  <button class="pw-contour" type="button" data-contour="arch" title="Арка" aria-label="Контур: Арка" style="--shape-radius:10px 10px 2px 2px"></button>
+                  <button class="pw-contour" type="button" data-contour="ticket" title="Билет" aria-label="Контур: Билет" style="--shape-radius:5px 1px 5px 1px"></button>
+                  <button class="pw-contour" type="button" data-contour="chip" title="Чип" aria-label="Контур: Чип" style="--shape-radius:1px"></button>
+                  <button class="pw-contour" type="button" data-contour="orbit" title="Орбита" aria-label="Контур: Орбита" style="--shape-radius:50%"></button>
+                  <button class="pw-contour" type="button" data-contour="shield" title="Щит" aria-label="Контур: Щит" style="--shape-radius:2px 2px 9px 9px"></button>
+                  <button class="pw-contour" type="button" data-contour="edge" title="Грань" aria-label="Контур: Грань" style="--shape-radius:10px 2px 2px 2px"></button>
+                </div>
+                <p class="pw-pane-note">12 форм контура для адресной строки и быстрых ссылок.</p>
+              </div>
+
+              <div class="pw-pane" data-ppane="widgets">
+                <div class="pw-toggle-row">
+                  <span>Часы и дата</span>
+                  <label class="pw-toggle"><input type="checkbox" id="toggleClock" checked><span></span></label>
+                </div>
+                <div class="pw-toggle-row">
+                  <span>Быстрые ссылки</span>
+                  <label class="pw-toggle"><input type="checkbox" id="toggleTiles" checked><span></span></label>
+                </div>
+                <div class="pw-toggle-row">
+                  <span>Заметки</span>
+                  <label class="pw-toggle"><input type="checkbox" id="toggleNotes"><span></span></label>
+                </div>
+                <div class="pw-toggle-row">
+                  <span>Монитор сна вкладок</span>
+                  <label class="pw-toggle"><input type="checkbox" id="toggleRam"><span></span></label>
+                </div>
+                <p class="pw-pane-note">Виджеты живут на стартовой странице и сохраняются между запусками.</p>
+              </div>
+
+              <div class="pw-pane" data-ppane="details">
+                <div class="pw-detail-row">
+                  <div class="pw-detail-top"><span>Плотность фона</span><span id="pwDensityVal">82%</span></div>
+                  <input class="pw-range" type="range" id="pwDensity" min="20" max="100" value="82" aria-label="Плотность фона">
+                </div>
+                <div class="pw-toggle-row">
+                  <span>Компактные панели</span>
+                  <label class="pw-toggle"><input type="checkbox" id="toggleCompact"><span></span></label>
+                </div>
+                <div class="pw-detail-row" style="margin-top:14px">
+                  <button class="pw-reset" type="button" id="pwReset">Сбросить оформление</button>
+                </div>
+              </div>
+            </div>
+            <div class="pw-panel-foot">
+              <span id="pwPanelMode">Режим: Обычный</span>
+              <span>Skeld Browser</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="preview-caption">
+        <span>Это интерактивная копия интерфейса. В самом браузере панель «Оформление» открывается кнопкой на панели инструментов.</span>
+        <a href="#appearance">Подробнее о возможностях <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-heading reveal">
+        <span class="section-kicker">Возможности</span>
+        <h2>Всё нужное — уже внутри.</h2>
+        <p>Без десятка лишних сервисов и навязчивых панелей. Только инструменты, которые делают повседневную работу в сети спокойнее и быстрее.</p>
+      </div>
+
+      <div class="bento">
+        <article class="bento-card span-7 reveal" id="appearance">
+          <div class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-layers"/></svg></div>
+          <h3>Панель «Оформление» и режим Game</h3>
+          <p>8 тем с пейзажами, 12 геометрических форм контура и виджеты на стартовой. Включайте Game-режим: логотип становится жирным курсивным, появляется неоновая обводка, а фоновые вкладки засыпают и не расходуют память.</p>
+          <div class="card-visual">
+            <div class="visual-shell appearance-visual">
+              <div class="vis-tabs">
+                <span class="active">Темы</span><span>Обои</span><span>Контур</span><span>Виджеты</span><span>Детали</span>
+              </div>
+              <div class="vis-appearance-body">
+                <div class="vis-theme-grid">
+                  <span class="vis-theme selected" style="--a:#0b1220;--b:#1e293b;--c:#0a0d14;--d:#0f172a"></span>
+                  <span class="vis-theme" style="--a:#1a1026;--b:#3b2438;--c:#0d0a12;--d:#21172b"></span>
+                  <span class="vis-theme" style="--a:#07120f;--b:#16352a;--c:#060c0a;--d:#0d241d"></span>
+                  <span class="vis-theme" style="--a:#06141a;--b:#123740;--c:#050d10;--d:#0b252d"></span>
+                  <span class="vis-theme" style="--a:#1d1218;--b:#3d2130;--c:#0f0a0d;--d:#2b1924"></span>
+                  <span class="vis-theme" style="--a:#0a1324;--b:#3d2c21;--c:#080b11;--d:#131c2b"></span>
+                  <span class="vis-theme" style="--a:#051316;--b:#0e2f31;--c:#040b0d;--d:#0a2124"></span>
+                  <span class="vis-theme" style="--a:#09090b;--b:#1e3a8a;--c:#08090d;--d:#111827"></span>
+                </div>
+                <div class="vis-game">
+                  <div class="vis-game-label">Game-режим</div>
+                  <div class="vis-game-logo">SKELD</div>
+                  <div class="vis-game-search">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                    <span>Поиск или адрес сайта</span>
+                  </div>
+                  <div class="vis-game-meta">
+                    <span>Фоновые вкладки спят</span><span class="vis-dot"></span><span>меньше ОЗУ</span>
+                  </div>
+                </div>
+              </div>
+              <div class="vis-contours" aria-hidden="true">
+                <span></span><span class="selected"></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="bento-card span-5 reveal">
+          <div class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></div>
+          <h3>Встроенный VPN и AdBlock</h3>
+          <p>Свой SOCKS5 или HTTP-прокси включается в один клик и ведёт трафик вкладок через выбранный сервер. AdBlock режет рекламу и трекеры на уровне движка — страницы остаются чистыми.</p>
+          <div class="card-visual">
+            <div class="visual-shell split-visual">
+              <div class="vpn-row">
+                <span class="vpn-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span>
+                <span class="vpn-copy">
+                  <strong>VPN / прокси</strong>
+                  <span>SOCKS5 · подключён</span>
                 </span>
+                <span class="mock-toggle" aria-hidden="true"></span>
+              </div>
+              <div class="adblock-row">
+                <div class="adblock-count">
+                  <strong>128</strong>
+                  <span>запросов заблокировано</span>
+                </div>
+                <div class="adblock-bars" aria-hidden="true">
+                  <span style="width:100%"></span>
+                  <span style="width:78%"></span>
+                  <span style="width:56%"></span>
+                </div>
               </div>
             </div>
-          </article>
-
-          <article class="bento-card span-5 reveal">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            </div>
-            <h3>Умный поиск и история</h3>
-            <p>Переключайте поисковую систему в один клик. Прошлые запросы появляются сразу, чтобы не набирать одно и то же заново.</p>
-            <div class="card-visual search-visual">
-              <div class="search-mock-bar">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <span class="search-mock-query" id="bentoQuery">как скачать skeld browser</span>
-                <span class="search-mock-caret" aria-hidden="true"></span>
-              </div>
-              <div class="search-dropdown">
-                <div class="search-history-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                  <span>как скачать <strong>skeld browser</strong></span>
-                </div>
-                <div class="search-history-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                  <span>youtube fullscreen</span>
-                </div>
-                <div class="search-history-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                  <span>github skeld browser</span>
-                </div>
-              </div>
-              <div class="engine-chips" aria-label="Поисковик">
-                <button class="engine-chip active" type="button" data-engine-chip="yandex">Яндекс</button>
-                <button class="engine-chip" type="button" data-engine-chip="google">Google</button>
-              </div>
-            </div>
-          </article>
-
-          <article class="bento-card span-7 reveal">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
-            </div>
-            <h3>Свобода кастомизации и секреты</h3>
-            <p>Настройте стартовую страницу под себя: быстрые ссылки, поиск, виджеты и мелкие детали. А ещё в браузере спрятаны небольшие пасхалки для внимательных.</p>
-            <div class="card-visual custom-visual">
-              <div class="custom-panel">
-                <div class="custom-panel-title">Стартовая страница</div>
-                <div class="custom-setting">
-                  <span>Показывать быстрые ссылки</span>
-                  <span class="mini-switch on" aria-hidden="true"></span>
-                </div>
-                <div class="custom-setting">
-                  <span>Показывать часы</span>
-                  <span class="mini-switch on" aria-hidden="true"></span>
-                </div>
-                <div class="custom-setting">
-                  <span>Компактный режим</span>
-                  <span class="mini-switch" aria-hidden="true"></span>
-                </div>
-                <div class="custom-setting">
-                  <span>Анимация фона</span>
-                  <span class="mini-switch on" aria-hidden="true"></span>
-                </div>
-              </div>
-              <div class="egg-hint">
-                <div>
-                  <div class="egg-hint-label">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-                    Для внимательных
-                  </div>
-                  <div class="egg-hint-code"><span>Адресная строка</span><br>www.д-мастер.лес</div>
-                </div>
-                <div style="font-size:12px;color:#71717a;line-height:1.7;">Введите адрес в превью выше, чтобы увидеть, как работает пасхалка.</div>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="cta" id="download">
-      <div class="container">
-        <div class="cta-box reveal">
-          <div class="cta-copy">
-            <h2>Скачайте Skeld Browser для Windows</h2>
-            <p>Версия 2.2.0: скачайте установщик или портативную сборку напрямую с GitHub. Без лишних шагов: скачал, запустил, пользуешься.</p>
           </div>
-          <div class="cta-actions">
-            <a class="btn btn-primary" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Setup.exe" rel="noopener noreferrer">Скачать Setup</a>
-            <a class="btn btn-secondary" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Portable.exe" rel="noopener noreferrer">Скачать Portable</a>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
+        </article>
 
-  <footer class="footer">
-    <div class="container footer-inner">
-      <div class="footer-left">
-        <span class="footer-brand">Skeld Browser</span>
-        <span class="footer-copy">© 2026 Skeld Browser</span>
+        <article class="bento-card span-7 reveal">
+          <div class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-download"/></svg></div>
+          <h3>Умные загрузки и YouTube</h3>
+          <p>Кольцевой индикатор скачивания как в Chrome: прогресс, скорость и пауза в один клик. YouTube открывается на весь экран, а сессия и рекомендации сохраняются после перезапуска.</p>
+          <div class="card-visual">
+            <div class="media-visual">
+              <div class="download-widget">
+                <div class="dl-ring" aria-hidden="true">
+                  <svg viewBox="0 0 46 46">
+                    <circle class="dl-ring-track" cx="23" cy="23" r="19"/>
+                    <circle class="dl-ring-fill" cx="23" cy="23" r="19"/>
+                  </svg>
+                  <svg class="icon"><use href="#i-download"/></svg>
+                </div>
+                <div class="dl-info">
+                  <strong>Skeld Browser Setup.exe</strong>
+                  <span>68% · 4,8 МБ/с · осталось 12 с</span>
+                  <div class="dl-line" aria-hidden="true"><i></i></div>
+                </div>
+              </div>
+              <div class="yt-widget">
+                <div class="yt-player" aria-hidden="true">
+                  <div class="yt-play"><svg class="icon"><use href="#i-play"/></svg></div>
+                  <div class="yt-full"><svg class="icon"><use href="#i-maximize"/></svg></div>
+                  <div class="yt-progress"><i></i></div>
+                </div>
+                <div class="yt-meta">
+                  <span>1080p · полный экран</span>
+                  <span class="yt-session"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Сессия сохранена</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="bento-card span-5 reveal">
+          <div class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-key"/></svg></div>
+          <h3>Секретные пасхалки</h3>
+          <p>Иногда в адресной строке прячется то, чего нет в меню. Наберите адрес, которого не должно существовать, — и присмотритесь.</p>
+          <div class="card-visual">
+            <div class="visual-shell easter-visual">
+              <div class="easter-address">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <span>www.<span class="easter-blur">••••••••</span>.лес</span>
+                <span class="easter-caret" aria-hidden="true"></span>
+              </div>
+              <div class="easter-hint">Подсказка: иногда достаточно ввести адрес, которого не должно существовать.</div>
+            </div>
+          </div>
+        </article>
       </div>
-      <ul class="footer-links">
-        <li><a href="#features">Возможности</a></li>
-        <li><a href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">Релизы</a></li>
-        <li><a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-      </ul>
     </div>
-  </footer>
-  <script>
-    (function () {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  </section>
+</main>
 
-      // Reveal
-      const revealItems = Array.from(document.querySelectorAll('.reveal'));
-      if (!reduceMotion && 'IntersectionObserver' in window) {
-        const revealObserver = new IntersectionObserver((entries, observer) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('visible');
-              observer.unobserve(entry.target);
-            }
-          });
-        }, { threshold: 0.12 });
-        revealItems.forEach((item) => revealObserver.observe(item));
-      } else {
-        revealItems.forEach((item) => item.classList.add('visible'));
-      }
-
-      // Browser mock
-      const tabs = Array.from(document.querySelectorAll('.tab[data-view]'));
-      const views = {
-        home: document.getElementById('view-home'),
-        settings: document.getElementById('view-settings'),
-        egg: document.getElementById('view-egg')
-      };
-      const addressInput = document.getElementById('addressInput');
-      const suggestions = document.getElementById('suggestions');
-      const enginePill = document.getElementById('enginePill');
-      const engineSwitch = document.getElementById('engineSwitch');
-      const engineSwitchLabel = document.getElementById('engineSwitchLabel');
-      const engineSetting = document.getElementById('engineSetting');
-      const mockSearchText = document.getElementById('mockSearchText');
-      const mockShield = document.getElementById('mockShield');
-      const toggleHistory = document.getElementById('toggleHistory');
-      const historyItems = Array.from(document.querySelectorAll('.suggestion-item[data-query]'));
-
-      let currentEngine = 'yandex';
-      let currentView = 'home';
-
-      function engineName(value) {
-        return value === 'google' ? 'Google' : 'Яндекс';
-      }
-
-      function applyEngine(value) {
-        currentEngine = value === 'google' ? 'google' : 'yandex';
-        const label = engineName(currentEngine);
-        enginePill.textContent = label;
-        engineSwitchLabel.textContent = label;
-        engineSetting.value = currentEngine;
-        mockSearchText.textContent = 'Искать в ' + label + ' или ввести адрес';
-      }
-
-      function updateAddress(view) {
-        if (view === 'home') addressInput.value = 'skeld://newtab';
-        if (view === 'settings') addressInput.value = 'skeld://settings';
-        if (view === 'egg') addressInput.value = 'www.д-мастер.лес';
-      }
-
-      function showView(view) {
-        currentView = view;
-        Object.keys(views).forEach((key) => {
-          views[key].classList.toggle('active', key === view);
-        });
-        tabs.forEach((tab) => {
-          const isActive = tab.dataset.view === view;
-          tab.classList.toggle('active', isActive);
-          tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
-        });
-        updateAddress(view);
-      }
-
-      function normalize(text) {
-        return (text || '').trim().toLowerCase();
-      }
-
-      function handleCommand(raw) {
-        const value = normalize(raw);
-        if (!value) {
-          showView('home');
-          return;
-        }
-        if (value === 'skeld://newtab' || value === 'новая вкладка') {
-          showView('home');
-          return;
-        }
-        if (value === 'skeld://settings' || value === 'настройки') {
-          showView('settings');
-          return;
-        }
-        if (value === 'www.д-мастер.лес' || value === 'д-мастер.лес' || value === 'xn--www---71gma4afc0ba4azg.xn--e1akbq') {
-          showView('egg');
-          return;
-        }
-        // Imitation of search: keep current view but show query in bar
-        addressInput.value = raw.trim();
-        suggestions.classList.remove('open');
-      }
-
-      tabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-          showView(tab.dataset.view);
-          suggestions.classList.remove('open');
-        });
-      });
-
-      engineSwitch.addEventListener('click', () => {
-        applyEngine(currentEngine === 'yandex' ? 'google' : 'yandex');
-      });
-
-      engineSetting.addEventListener('change', (e) => {
-        applyEngine(e.target.value);
-      });
-
-      mockShield.addEventListener('click', () => {
-        const pressed = mockShield.getAttribute('aria-pressed') === 'true';
-        mockShield.setAttribute('aria-pressed', pressed ? 'false' : 'true');
-        mockShield.style.color = pressed ? '#71717a' : '#e4e4e7';
-        mockShield.title = pressed ? 'AdBlock выключен' : 'AdBlock включён';
-      });
-      mockShield.setAttribute('aria-pressed', 'true');
-
-      toggleHistory.addEventListener('click', () => {
-        const on = toggleHistory.classList.toggle('on');
-        toggleHistory.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-
-      addressInput.addEventListener('focus', () => {
-        if (toggleHistory.classList.contains('on')) suggestions.classList.add('open');
-      });
-
-      addressInput.addEventListener('input', () => {
-        const q = normalize(addressInput.value);
-        let visibleCount = 0;
-        historyItems.forEach((item) => {
-          const text = normalize(item.dataset.query);
-          const show = !q || text.includes(q);
-          item.style.display = show ? 'flex' : 'none';
-          if (show) visibleCount += 1;
-        });
-        suggestions.classList.toggle('open', visibleCount > 0 && toggleHistory.classList.contains('on'));
-      });
-
-      addressInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          suggestions.classList.remove('open');
-          handleCommand(addressInput.value);
-        }
-        if (e.key === 'Escape') {
-          suggestions.classList.remove('open');
-          updateAddress(currentView);
-          addressInput.blur();
-        }
-      });
-
-      historyItems.forEach((item) => {
-        item.addEventListener('mousedown', (e) => {
-          e.preventDefault();
-        });
-        item.addEventListener('click', () => {
-          const query = item.dataset.query || '';
-          addressInput.value = query;
-          suggestions.classList.remove('open');
-          handleCommand(query);
-        });
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('.address-wrap')) {
-          suggestions.classList.remove('open');
-        }
-      });
-
-      document.getElementById('mockBack').addEventListener('click', () => {
-        showView('home');
-        suggestions.classList.remove('open');
-      });
-
-      document.getElementById('mockReload').addEventListener('click', () => {
-        const body = document.querySelector('.browser-body');
-        body.style.opacity = '0.65';
-        setTimeout(() => { body.style.opacity = ''; }, 120);
-      });
-
-      document.querySelectorAll('[data-fill]').forEach((tile) => {
-        tile.addEventListener('click', () => {
-          const value = tile.getAttribute('data-fill') || '';
-          addressInput.value = value;
-          handleCommand(value);
-        });
-      });
-
-      // Bento: AdBlock counter
-      const adblockToggle = document.getElementById('adblockToggle');
-      const adblockCount = document.getElementById('adblockCount');
-      const adblockList = document.getElementById('adblockList');
-      let blocked = 24;
-      let adblockOn = true;
-      let adblockTimer = 0;
-
-      function renderAdblockState() {
-        adblockToggle.classList.toggle('on', adblockOn);
-        adblockToggle.setAttribute('aria-pressed', adblockOn ? 'true' : 'false');
-        adblockCount.textContent = String(blocked);
-        adblockList.querySelectorAll('.adblock-item').forEach((item) => {
-          item.classList.toggle('muted', !adblockOn);
-          const badge = item.querySelector('.blocked');
-          if (badge) badge.textContent = adblockOn ? 'заблокирован' : 'пропущен';
-        });
-      }
-
-      function startAdblockCounter() {
-        clearInterval(adblockTimer);
-        if (reduceMotion) return;
-        adblockTimer = setInterval(() => {
-          if (!adblockOn) return;
-          blocked += Math.floor(Math.random() * 3);
-          if (blocked > 99) blocked = 24;
-          adblockCount.textContent = String(blocked);
-        }, 1800);
-      }
-
-      adblockToggle.addEventListener('click', () => {
-        adblockOn = !adblockOn;
-        if (!adblockOn) blocked = 0;
-        if (adblockOn && blocked === 0) blocked = 24;
-        renderAdblockState();
-      });
-
-      renderAdblockState();
-      startAdblockCounter();
-
-      // Bento: search chips
-      const chips = Array.from(document.querySelectorAll('[data-engine-chip]'));
-      const bentoQuery = document.getElementById('bentoQuery');
-      const queries = {
-        yandex: 'как скачать skeld browser',
-        google: 'how to download skeld browser'
-      };
-      chips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const value = chip.getAttribute('data-engine-chip') || 'yandex';
-          chips.forEach((c) => c.classList.toggle('active', c === chip));
-          bentoQuery.textContent = queries[value] || queries.yandex;
-          applyEngine(value);
-        });
-      });
-
-      // Init
-      applyEngine('yandex');
-      showView('home');
-    })();
-  </script>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <a class="footer-brand" href="#top" aria-label="Skeld Browser — наверх">
+      <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-mark"/></svg></span>
+      <span>Skeld Browser</span>
+    </a>
+    <div class="footer-links">
+      <a href="#features">Возможности</a>
+      <a href="#appearance">Оформление</a>
+      <a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">Релизы</a>
+    </div>
+    <div class="footer-copy">© 2026 Skeld Browser. Открытый исходный код.</div>
+  </div>
+</footer>
+<script src="app.js"></script>
 </body>
 </html>
-
