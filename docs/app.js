@@ -42,6 +42,36 @@
     revealNodes.forEach(function (node) { node.classList.add('visible'); });
   }
 
+  // ── Окно выбора версии для скачивания ──────────────────────────────────
+  var downloadDialog = $('#downloadDialog');
+  var downloadTriggers = $$('[data-download-open]');
+  var downloadClose = $('#downloadClose');
+
+  if (downloadDialog) {
+    downloadTriggers.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        closeMobileNav();
+        if (downloadDialog.open) return;
+        if (typeof downloadDialog.showModal === 'function') downloadDialog.showModal();
+        else downloadDialog.setAttribute('open', '');
+      });
+    });
+
+    if (downloadClose) {
+      downloadClose.addEventListener('click', function () {
+        if (typeof downloadDialog.close === 'function') downloadDialog.close();
+        else downloadDialog.removeAttribute('open');
+      });
+    }
+
+    // Клик по затемнённой подложке закрывает окно
+    downloadDialog.addEventListener('click', function (event) {
+      if (event.target === downloadDialog && typeof downloadDialog.close === 'function') {
+        downloadDialog.close();
+      }
+    });
+  }
+
   // ── Интерактивное превью ────────────────────────────────────────────────
   var previewWindow = $('#previewWindow');
   if (!previewWindow) return;

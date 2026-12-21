@@ -54,10 +54,10 @@
       <a href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
     <div class="nav-actions">
-      <a class="btn btn-primary btn-sm" href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">
+      <button class="btn btn-primary btn-sm" type="button" data-download-open aria-haspopup="dialog" aria-controls="downloadDialog">
         <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
         <span>Скачать</span>
-      </a>
+      </button>
       <button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobileNav">
         <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
       </button>
@@ -84,10 +84,10 @@
       </h1>
       <p class="hero-lead reveal">Лёгкий браузер для Windows со встроенным VPN, блокировщиком рекламы, удобным менеджером загрузок и глубокой настройкой интерфейса.</p>
       <div class="hero-actions reveal">
-        <a class="btn btn-primary btn-lg" href="https://github.com/i22347942-crypto/Skelt-Browser/releases" target="_blank" rel="noopener noreferrer">
+        <button class="btn btn-primary btn-lg" type="button" data-download-open aria-haspopup="dialog" aria-controls="downloadDialog">
           <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
           <span>Скачать для Windows</span>
-        </a>
+        </button>
         <a class="btn btn-secondary btn-lg" href="https://github.com/i22347942-crypto/Skelt-Browser" target="_blank" rel="noopener noreferrer">
           <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
           <span>Исходный код</span>
@@ -522,6 +522,39 @@
     <div class="footer-copy">© 2026 Skeld Browser. Открытый исходный код.</div>
   </div>
 </footer>
+
+<dialog class="download-dialog" id="downloadDialog" aria-labelledby="downloadTitle">
+  <div class="download-head">
+    <div>
+      <h2 id="downloadTitle">Скачать Skeld Browser</h2>
+      <p>Windows 10 и 11 · выберите версию</p>
+    </div>
+    <button class="download-close" id="downloadClose" type="button" aria-label="Закрыть окно">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+  <div class="download-options">
+    <a class="download-option" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Setup.exe">
+      <span class="download-option-icon" aria-hidden="true"><svg class="icon"><use href="#i-download"/></svg></span>
+      <span class="download-option-copy">
+        <span class="download-option-title">Установщик <span class="download-badge">Рекомендуется</span></span>
+        <span class="download-option-desc">Установка в систему, ярлык на рабочем столе и в меню «Пуск».</span>
+        <span class="download-option-file">Skeld Browser Setup.exe</span>
+      </span>
+      <svg class="icon download-option-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+    </a>
+    <a class="download-option" href="https://github.com/i22347942-crypto/Skelt-Browser/releases/latest/download/Skeld.Browser.Portable.exe">
+      <span class="download-option-icon" aria-hidden="true"><svg class="icon"><use href="#i-folder"/></svg></span>
+      <span class="download-option-copy">
+        <span class="download-option-title">Portable</span>
+        <span class="download-option-desc">Запуск без установки — можно носить на флешке.</span>
+        <span class="download-option-file">Skeld Browser Portable.exe</span>
+      </span>
+      <svg class="icon download-option-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+    </a>
+  </div>
+</dialog>
+
 <script src="app.js"></script>
 </body>
 </html>
