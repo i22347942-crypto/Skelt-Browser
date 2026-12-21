@@ -7,12 +7,14 @@
   const TILES_KEY = 'skeld_quick_tiles_v1';
   const HIDDEN_TILES_KEY = 'skeld_hidden_tiles_v1';
   const SEARCH_HISTORY_KEY = 'skeld_search_history_v1';
+  const NOTES_KEY = 'skeld_notes_v2';
+  const APPEARANCE_KEY = 'skeld_appearance_v1';
 
   const defaults = {
     engine: 'yandex',
     accent: 'indigo',
     showStars: true,
-    showCrew: true,
+    showCrew: false,
     showSidebar: true,
     showClock: true,
     showTiles: true,
@@ -22,25 +24,25 @@
     adblock: true
   };
 
-  const APPEARANCE_KEY = 'skeld_appearance_v1';
+  // ── Оформление (те же значения по умолчанию, что и в renderer.js) ───────
   const APPEARANCE_DEFAULTS = {
     mode: 'normal',
     theme: 'midnight',
-    customColor1: '#7c6cff',
-    customColor2: '#4aa8ff',
+    customColor1: '#3b82f6',
+    customColor2: '#60a5fa',
     wallpaper: 'mountains',
     customWallpaper: '',
     customWallpaperName: '',
     effect: 'none',
-    contour: 'cut',
+    contour: 'rounded',
     contourIntensity: 'thin',
     showClock: true,
     showQuickLinks: true,
     showNotesWidget: false,
     showRamWidget: false,
     greeting: true,
-    bgDensity: 60,
-    tileSize: 56,
+    bgDensity: 82,
+    tileSize: 76,
     font: 'system',
     searchPos: 'center',
     showLogo: true,
@@ -50,34 +52,91 @@
     animations: true,
     lite: false
   };
+
   const THEMES = {
-    midnight: { accent: '#7c6cff', accent2: '#4aa8ff', bg: '#0f1117', panel: '#161a24' },
-    sunset:   { accent: '#ff8a5b', accent2: '#ff5f7a', bg: '#171018', panel: '#241824' },
-    forest:   { accent: '#5ce6a8', accent2: '#3ecf8e', bg: '#0d1513', panel: '#162220' },
-    ocean:    { accent: '#4aa8ff', accent2: '#5ce6ff', bg: '#0c141c', panel: '#15222e' },
-    sakura:   { accent: '#f08ab0', accent2: '#ffb7d0', bg: '#181015', panel: '#261a22' },
-    lighthouse:{accent: '#f7c86a', accent2: '#7cc8ff', bg: '#11141b', panel: '#1a1f2a' },
-    glow:     { accent: '#a07cff', accent2: '#5ce6ff', bg: '#100f1a', panel: '#1a1830' }
+    midnight:   { accent: '#3b82f6', accent2: '#60a5fa', sky1: '#0b1220', sky2: '#1e293b', hill1: '#0f172a', hill2: '#0c1322', hill3: '#090b11', orb: 'rgba(226, 232, 240, 0.82)' },
+    twilight:   { accent: '#a78bfa', accent2: '#f0abfc', sky1: '#1a1026', sky2: '#3b2438', hill1: '#21172b', hill2: '#150f1d', hill3: '#0b0810', orb: 'rgba(244, 214, 255, 0.75)' },
+    forest:     { accent: '#34d399', accent2: '#6ee7b7', sky1: '#07120f', sky2: '#16352a', hill1: '#0d241d', hill2: '#091713', hill3: '#050b09', orb: 'rgba(220, 252, 231, 0.72)' },
+    lagoon:     { accent: '#22d3ee', accent2: '#67e8f9', sky1: '#06141a', sky2: '#123740', hill1: '#0b252d', hill2: '#07181d', hill3: '#040c0f', orb: 'rgba(207, 250, 254, 0.78)' },
+    sakura:     { accent: '#f472b6', accent2: '#fbcfe8', sky1: '#1d1218', sky2: '#3d2130', hill1: '#2b1924', hill2: '#1b1018', hill3: '#0d090c', orb: 'rgba(251, 207, 232, 0.76)' },
+    lighthouse: { accent: '#fbbf24', accent2: '#fde68a', sky1: '#0a1324', sky2: '#3d2c21', hill1: '#131c2b', hill2: '#0c121c', hill3: '#070a10', orb: 'rgba(253, 230, 138, 0.86)' },
+    aurora:     { accent: '#2dd4bf', accent2: '#5eead4', sky1: '#051316', sky2: '#0e2f31', hill1: '#0a2124', hill2: '#071619', hill3: '#040b0d', orb: 'rgba(209, 250, 229, 0.7)' }
   };
-  const WALLPAPERS = {
-    mountains: 'radial-gradient(ellipse at 50% 0%, #202d5a 0%, #0f1320 55%, #090b10 100%)',
-    space: 'radial-gradient(ellipse at 30% 30%, #2a1855 0%, #100d22 45%, #070812 100%)',
-    forestSunset: 'linear-gradient(180deg, #7a3a2a 0%, #c86a3a 35%, #2a1a14 70%, #120e0c 100%)',
-    aurora: 'radial-gradient(ellipse 80% 40% at 50% 25%, rgba(78,242,176,0.16), transparent 70%), radial-gradient(ellipse 60% 35% at 60% 35%, rgba(90,200,255,0.12), transparent 70%), linear-gradient(180deg, #071a1e 0%, #0a1a22 45%, #050c12 100%)',
-    minimal: 'linear-gradient(145deg, #1b1e26 0%, #0d0f14 100%)'
+
+  const MIGRATION = {
+    themes: { sunset: 'twilight', ocean: 'lagoon', glow: 'aurora' },
+    wallpapers: { space: 'stars', forestSunset: 'mountains', aurora: 'fog', minimal: 'fog' },
+    contours: { soft: 'rounded', facet: 'edge' }
   };
+
+  const CONTOURS = ['rounded', 'cut', 'square', 'capsule', 'blade', 'leaf', 'arch', 'ticket', 'chip', 'orbit', 'shield', 'edge'];
+
+  function normalizeAppearance(raw) {
+    const a = Object.assign({}, APPEARANCE_DEFAULTS, raw || {});
+    if (MIGRATION.themes[a.theme]) a.theme = MIGRATION.themes[a.theme];
+    if (a.theme !== 'custom' && !THEMES[a.theme]) a.theme = 'midnight';
+    if (MIGRATION.wallpapers[a.wallpaper]) a.wallpaper = MIGRATION.wallpapers[a.wallpaper];
+    if (['mountains', 'stars', 'fog', 'custom'].indexOf(a.wallpaper) < 0) a.wallpaper = 'mountains';
+    if (a.wallpaper === 'custom' && !a.customWallpaper) a.wallpaper = 'mountains';
+    if (MIGRATION.contours[a.contour]) a.contour = MIGRATION.contours[a.contour];
+    if (CONTOURS.indexOf(a.contour) < 0) a.contour = 'rounded';
+    if (['none', 'thin', 'neon'].indexOf(a.contourIntensity) < 0) a.contourIntensity = 'thin';
+    if (['none', 'stars', 'snow'].indexOf(a.effect) < 0) a.effect = 'none';
+    const density = Number(a.bgDensity);
+    a.bgDensity = Number.isFinite(density) ? Math.max(20, Math.min(100, Math.round(density))) : 82;
+    const tile = Number(a.tileSize);
+    a.tileSize = Number.isFinite(tile) && tile >= 64 ? Math.max(64, Math.min(112, Math.round(tile))) : 76;
+    if (!a.customColor1 || !/^#[0-9a-f]{6}$/i.test(a.customColor1)) a.customColor1 = '#3b82f6';
+    if (!a.customColor2 || !/^#[0-9a-f]{6}$/i.test(a.customColor2)) a.customColor2 = '#60a5fa';
+    return a;
+  }
 
   function loadAppearance() {
     try {
       const raw = localStorage.getItem(APPEARANCE_KEY);
-      return Object.assign({}, APPEARANCE_DEFAULTS, raw ? JSON.parse(raw) : {});
-    } catch (e) { return Object.assign({}, APPEARANCE_DEFAULTS); }
+      return normalizeAppearance(raw ? JSON.parse(raw) : null);
+    } catch (e) { return normalizeAppearance(null); }
   }
-  function saveAppearance(next) {
-    try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next)); } catch (e) {}
-    if (api.broadcastPrefs) api.broadcastPrefs({ appearance: next });
+
+  function hexToRgba(hex, alpha) {
+    const m = String(hex || '').trim().match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
+    if (!m) return 'rgba(96, 165, 250, ' + alpha + ')';
+    return 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + alpha + ')';
   }
+
+  function getTheme() {
+    if (appearance.theme === 'custom') {
+      const col1 = appearance.customColor1 || '#3b82f6';
+      const col2 = appearance.customColor2 || '#60a5fa';
+      return {
+        accent: col1,
+        accent2: col2,
+        sky1: '#09090b',
+        sky2: col1,
+        hill1: '#111827',
+        hill2: '#0d1118',
+        hill3: '#08090d',
+        orb: hexToRgba(col2, 0.82)
+      };
+    }
+    return THEMES[appearance.theme] || THEMES.midnight;
+  }
+
   let appearance = loadAppearance();
+  let settingsOpen = false;
+  let startVisible = window.__skeldStartVisible !== false;
+
+  function saveAppearance(next) {
+    appearance = normalizeAppearance(next);
+    try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance)); } catch (e) {}
+    if (api.broadcastPrefs) api.broadcastPrefs({ appearance: appearance });
+  }
+
+  function setAppearance(patch) {
+    saveAppearance(Object.assign({}, appearance, patch || {}));
+    applyVisuals();
+    syncSettings();
+  }
 
   const ENGINES = {
     yandex: 'https://yandex.ru/search/?text=',
@@ -85,13 +144,6 @@
     duckduckgo: 'https://duckduckgo.com/?q=',
     bing: 'https://www.bing.com/search?q=',
     youtube: 'https://www.youtube.com/results?search_query='
-  };
-
-  const ACCENTS = {
-    indigo: '#7c6cff',
-    cyan: '#4aa8ff',
-    red: '#ff6470',
-    green: '#5ce6a8'
   };
 
   function loadSettings() {
@@ -143,28 +195,6 @@
 
   let settings = loadSettings();
   let searchHistory = loadSearchHistory();
-  let settingsOpen = false;
-  let startVisible = window.__skeldStartVisible !== false;
-
-  function getThemeAccent() {
-    if (appearance.theme === 'custom') return appearance.customColor1 || '#7c6cff';
-    return (THEMES[appearance.theme] && THEMES[appearance.theme].accent) || ACCENTS[settings.accent] || ACCENTS.indigo;
-  }
-  function getThemeAccent2() {
-    if (appearance.theme === 'custom') return appearance.customColor2 || '#4aa8ff';
-    return (THEMES[appearance.theme] && THEMES[appearance.theme].accent2) || '#4aa8ff';
-  }
-
-  function applyAccent() {
-    const accent = getThemeAccent();
-    const accent2 = getThemeAccent2();
-    document.documentElement.style.setProperty('--accent', accent);
-    document.documentElement.style.setProperty('--accent-2', accent2);
-    document.querySelectorAll('.swatch').forEach((s) => {
-      s.classList.toggle('active', s.dataset.accent === settings.accent);
-    });
-    $('searchGo').style.background = accent;
-  }
 
   function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -178,30 +208,30 @@
 
   function updateNewYear() {
     const now = new Date();
-    const target = new Date(now.getFullYear() + (now >= new Date(now.getFullYear(), 0, 1) ? 1 : 0), 0, 1);
+    const target = new Date(now.getFullYear() + 1, 0, 1);
     $('newyearDays').textContent = String(Math.max(0, Math.ceil((target - now) / 86400000)));
   }
   updateNewYear();
   setInterval(updateNewYear, 3600000);
 
+  // ── Звёзды / снег ───────────────────────────────────────────────────────
   function renderStars() {
     const layer = $('starsLayer');
-    layer.innerHTML = '';
-    const effect = appearance.effect || (settings.showStars !== false ? 'stars' : 'none');
-    const enabled = startVisible && effect !== 'none' && appearance.showStars !== false;
-    layer.style.display = enabled ? 'block' : 'none';
-    layer.className = 'stars effect-' + effect;
-    if (!enabled) return;
-    const density = Math.max(0, Math.min(100, Number(appearance.bgDensity ?? 60))) / 100;
+    if (!layer) return;
+    layer.textContent = '';
+    const effect = appearance.effect || 'none';
+    document.body.dataset.effect = effect;
+    if (!startVisible || settingsOpen) return;
+    const density = Math.max(0, Math.min(100, Number(appearance.bgDensity) || 82)) / 100;
     if (effect === 'stars') {
       const count = Math.round(18 + density * 50);
       for (let i = 0; i < count; i++) {
         const star = document.createElement('div');
         star.className = 'star';
         star.style.left = (Math.random() * 100).toFixed(2) + '%';
-        star.style.top = (Math.random() * 100).toFixed(2) + '%';
+        star.style.top = (Math.random() * 70).toFixed(2) + '%';
         star.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
-        star.style.opacity = (0.15 + Math.random() * 0.55).toFixed(2);
+        star.style.opacity = (0.25 + Math.random() * 0.55).toFixed(2);
         const size = (1.5 + Math.random() * 2.2).toFixed(1);
         star.style.width = size + 'px';
         star.style.height = size + 'px';
@@ -224,146 +254,139 @@
     }
   }
 
+  function notesVisible() {
+    return startVisible && !settingsOpen && appearance.showNotesWidget === true;
+  }
+  function ramVisible() {
+    return startVisible && !settingsOpen && appearance.showRamWidget === true;
+  }
+
   function renderNotesWidget() {
     const w = $('notesWidget');
     if (!w) return;
-    const show = startVisible && !settingsOpen && appearance.showNotesWidget === true;
-    w.classList.toggle('hidden', !show);
-    if (!show) return;
+    w.classList.toggle('hidden', !notesVisible());
     const area = $('nwArea');
     const status = $('nwStatus');
-    if (area && !area.dataset.bound) {
+    if (!area) return;
+    if (!area.dataset.bound) {
       area.dataset.bound = '1';
-      const KEY = 'skeld_notes_v2';
-      try { area.value = localStorage.getItem(KEY) || ''; } catch (e) { area.value = ''; }
+      try { area.value = localStorage.getItem(NOTES_KEY) || ''; } catch (e) { area.value = ''; }
       let t = null;
       area.addEventListener('input', () => {
-        try { localStorage.setItem(KEY, area.value); } catch (e) {}
+        try { localStorage.setItem(NOTES_KEY, area.value); } catch (e) {}
         if (status) status.textContent = 'сохранено';
         clearTimeout(t);
         t = setTimeout(() => { if (status) status.textContent = 'локально'; }, 1200);
       });
-    } else if (area && !area.value) {
-      // ensure loaded
-      try { const v = localStorage.getItem('skeld_notes_v2'); if (v && !area.value) area.value = v; } catch(e) {}
     }
   }
 
   function renderRamWidget() {
     const w = $('ramWidget');
     if (!w) return;
-    const show = startVisible && !settingsOpen && appearance.showRamWidget === true;
-    w.classList.toggle('hidden', !show);
-    if (!show) return;
+    w.classList.toggle('hidden', !ramVisible());
+    const modeLabel = $('ramModeLabel');
+    if (modeLabel) modeLabel.textContent = appearance.mode === 'game' ? 'Game' : 'Стандарт';
+    if (!ramVisible()) return;
     const val = $('ramSavedValue');
-    // Estimate: base saved from game-mode sleeping + small baseline from lite/blocked features
-    const base = appearance.mode === 'game' ? 180 : 40;
+    const bar = $('ramBar');
+    const base = appearance.mode === 'game' ? 184 : 42;
     const lite = appearance.lite ? 35 : 0;
-    const effects = (appearance.effect && appearance.effect !== 'none') ? -10 : 15;
-    const total = Math.max(12, base + lite + effects + (appearance.showQuickLinks === false ? 8 : 0) + (appearance.showNotesWidget === false ? 5 : 0));
-    // Animate count up lightly
-    const target = total;
-    if (val) {
-      const current = Number(val.textContent) || 0;
-      if (current === target) return;
-      const start = current;
-      const diff = target - start;
-      const steps = 18;
-      let i = 0;
-      clearInterval(w._ramTimer);
-      w._ramTimer = setInterval(() => {
-        i++;
-        val.textContent = String(Math.round(start + diff * (i / steps)));
-        if (i >= steps) { clearInterval(w._ramTimer); val.textContent = String(target); }
-      }, 20);
-    }
+    const sleeping = appearance.mode === 'game' ? 85 : 0;
+    const total = Math.max(12, base + lite + sleeping + (appearance.showQuickLinks === false ? 8 : 0));
+    if (bar) bar.style.width = Math.max(14, Math.min(88, Math.round(total / 3.2))) + '%';
+    if (!val) return;
+    const current = Number(val.textContent) || 0;
+    if (current === total) return;
+    const start = current;
+    const diff = total - start;
+    const steps = 18;
+    let i = 0;
+    clearInterval(w._ramTimer);
+    w._ramTimer = setInterval(() => {
+      i++;
+      val.textContent = String(Math.round(start + diff * (i / steps)));
+      if (i >= steps) { clearInterval(w._ramTimer); val.textContent = String(total); }
+    }, 20);
   }
 
+  // ── Применение оформления ───────────────────────────────────────────────
   function applyAppearance() {
-    const accent = getThemeAccent();
-    const accent2 = getThemeAccent2();
-    const t = (appearance.theme === 'custom')
-      ? { bg: '#0f1117', panel: '#161a24' }
-      : (THEMES[appearance.theme] || THEMES.midnight);
+    const t = getTheme();
     const root = document.documentElement.style;
-    root.setProperty('--accent', accent);
-    root.setProperty('--accent-2', accent2);
-    root.setProperty('--bg', t.bg || '#0f1117');
-    root.setProperty('--panel', t.panel || '#161a24');
+    root.setProperty('--accent', t.accent);
+    root.setProperty('--accent-2', t.accent2);
+    root.setProperty('--sky-1', t.sky1);
+    root.setProperty('--sky-2', t.sky2);
+    root.setProperty('--hill-1', t.hill1);
+    root.setProperty('--hill-2', t.hill2);
+    root.setProperty('--hill-3', t.hill3);
+    root.setProperty('--orb', t.orb);
 
-    // wallpaper
-    const bgEl = document.querySelector('.bg');
-    if (bgEl) {
-      if (appearance.wallpaper === 'custom' && appearance.customWallpaper) {
-        bgEl.style.background = `linear-gradient(rgba(0,0,0,0.32), rgba(0,0,0,0.42)), url("${appearance.customWallpaper}") center / cover no-repeat`;
-      } else {
-        const w = WALLPAPERS[appearance.wallpaper] || WALLPAPERS.mountains;
-        bgEl.style.background = w;
-      }
-      // density dims the overlay
-      const density = Math.max(0, Math.min(100, Number(appearance.bgDensity ?? 60)));
-      bgEl.style.filter = `saturate(${0.7 + density/200}) brightness(${0.75 + density/400})`;
-    }
+    const density = Math.max(20, Math.min(100, Number(appearance.bgDensity) || 82));
+    root.setProperty('--overlay-opacity', (density / 100).toFixed(2));
+    root.setProperty('--tile-w', Math.max(64, Math.min(112, Number(appearance.tileSize) || 76)) + 'px');
 
-    // contour shape on search and tiles
-    document.body.dataset.contour = appearance.contour || 'cut';
+    const hasCustomWall = appearance.wallpaper === 'custom' && !!appearance.customWallpaper;
+    document.body.dataset.theme = appearance.theme || 'midnight';
+    document.body.dataset.wallpaper = hasCustomWall ? 'custom' : (appearance.wallpaper || 'mountains');
+    document.body.dataset.contour = appearance.contour || 'rounded';
     document.body.dataset.contourIntensity = appearance.contourIntensity || 'thin';
-
-    // font
-    const brand = document.querySelector('.brand');
-    if (brand) {
-      const fontMap = {
-        system: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif",
-        inter: "'Inter', 'Segoe UI', Arial, sans-serif",
-        manrope: "'Manrope', 'Segoe UI', Arial, sans-serif",
-        mono: "'JetBrains Mono', Consolas, 'Courier New', monospace"
-      };
-      brand.style.fontFamily = fontMap[appearance.font] || fontMap.system;
-    }
-
-    // search position
-    const content = document.querySelector('.content');
-    if (content) {
-      content.classList.toggle('search-top', appearance.searchPos === 'top');
-    }
-
-    // logo visibility
-    const brandEl = document.querySelector('.brand');
-    if (brandEl) brandEl.style.display = appearance.showLogo === false ? 'none' : '';
-
-    // tile labels
-    document.querySelectorAll('.tile-label').forEach((el) => { el.style.display = appearance.showTileLabels === false ? 'none' : ''; });
-
-    // tile size
-    const size = Math.max(40, Math.min(80, Number(appearance.tileSize || 56)));
-    document.documentElement.style.setProperty('--tile-icon-size', size + 'px');
-
-    // compact
+    document.body.classList.toggle('custom-wall', hasCustomWall);
+    document.body.classList.toggle('search-top', appearance.searchPos === 'top');
+    document.body.classList.toggle('no-tile-labels', appearance.showTileLabels === false);
     document.body.classList.toggle('compact-ui', !!appearance.compact);
     document.body.classList.toggle('lite-ui', !!appearance.lite);
     document.body.classList.toggle('no-animations', appearance.animations === false);
+    document.body.classList.toggle('corner-widgets', notesVisible() || ramVisible());
 
-    // widgets
-    const clock = $('clock');
-    if (clock) clock.classList.toggle('hidden', !startVisible || appearance.showClock === false);
+    const sky = document.querySelector('.scene-sky');
+    if (sky) {
+      if (hasCustomWall) {
+        const url = String(appearance.customWallpaper).replace(/[\r\n]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        sky.style.backgroundImage = 'linear-gradient(180deg, rgba(9, 9, 11, 0.3), rgba(9, 9, 11, 0.52)), url("' + url + '")';
+        sky.style.backgroundSize = 'cover';
+        sky.style.backgroundPosition = 'center';
+        sky.style.backgroundRepeat = 'no-repeat';
+      } else {
+        sky.style.backgroundImage = '';
+        sky.style.backgroundSize = '';
+        sky.style.backgroundPosition = '';
+        sky.style.backgroundRepeat = '';
+      }
+    }
+
+    const clockEl = $('clock');
+    if (clockEl) clockEl.classList.toggle('hidden', appearance.showClock === false);
     const tiles = $('tilesRow');
-    if (tiles) tiles.classList.toggle('hidden', !startVisible || appearance.showQuickLinks === false);
+    if (tiles) tiles.classList.toggle('hidden', appearance.showQuickLinks === false);
 
     renderNotesWidget();
     renderRamWidget();
-    applyAccent();
+    renderStars();
   }
 
   function applyVisuals() {
     document.documentElement.classList.toggle('skeld-site-active', !startVisible);
     $('newtabShell').classList.toggle('hidden', !startVisible || settingsOpen);
     $('settingsShell').style.display = startVisible && settingsOpen ? 'flex' : 'none';
-    $('newyearPanel').classList.toggle('hidden', !startVisible || settings.showNewYear === false);
-    renderStars();
-    $('crewFloat').style.display = (!startVisible || settings.showCrew === false) ? 'none' : 'block';
+    $('newyearPanel').classList.toggle('hidden', !startVisible || settingsOpen || settings.showNewYear === false);
+    const crew = $('crewFloat');
+    if (crew) crew.style.display = (!startVisible || settingsOpen || settings.showCrew === false) ? 'none' : 'block';
+    if (!startVisible || settingsOpen) closeSearchBar(true);
     applyAppearance();
     renderTiles();
   }
+
+  // ── Плитки быстрых ссылок ───────────────────────────────────────────────
+  const BUILTIN_TILES = [
+    { label: 'YouTube', url: 'https://www.youtube.com', color: '#fca5a5' },
+    { label: 'VK', url: 'https://vk.com', color: '#93c5fd' },
+    { label: 'Telegram', url: 'https://web.telegram.org', color: '#67e8f9' },
+    { label: 'GitHub', url: 'https://github.com', color: '#e4e4e7' },
+    { label: 'Яндекс', url: 'https://ya.ru', color: '#fcd34d' }
+  ];
+  const TILE_COLORS = ['#c4b5fd', '#86efac', '#f9a8d4', '#fcd34d', '#93c5fd', '#fca5a5', '#67e8f9'];
 
   function loadTiles() {
     try {
@@ -406,65 +429,76 @@
     return String(label || '?').slice(0, 2).toUpperCase();
   }
 
+  function makeTile(item, color, onDelete) {
+    const link = document.createElement('a');
+    link.className = 'tile';
+    link.href = item.url;
+    link.style.setProperty('--tile-color', color);
+    link.title = item.url;
+
+    const icon = document.createElement('span');
+    icon.className = 'tile-icon';
+    icon.textContent = abbr(item.label);
+
+    const label = document.createElement('span');
+    label.className = 'tile-label';
+    label.textContent = item.label;
+
+    link.appendChild(icon);
+    link.appendChild(label);
+    link.addEventListener('click', (e) => { e.preventDefault(); window.location.href = item.url; });
+
+    // Крестик удаления есть у всех плиток — и встроенных, и добавленных.
+    const del = document.createElement('button');
+    del.className = 'tile-del';
+    del.type = 'button';
+    del.title = 'Удалить ссылку с главной';
+    del.setAttribute('aria-label', 'Удалить ссылку с главной');
+    del.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
+    del.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onDelete();
+    });
+    link.appendChild(del);
+    return link;
+  }
+
   function renderTiles() {
     const row = $('tilesRow');
-    row.innerHTML = '';
+    if (!row) return;
+    row.textContent = '';
     const hidden = loadHiddenTiles();
-        const builtIn = [
-      { label: 'YouTube', url: 'https://www.youtube.com' },
-      { label: 'VK', url: 'https://vk.com' },
-      { label: 'Telegram', url: 'https://web.telegram.org' },
-      { label: 'GitHub', url: 'https://github.com' },
-      { label: 'Яндекс', url: 'https://ya.ru' }
-    ].filter((x) => hidden.indexOf(x.url) < 0);
+    const builtIn = BUILTIN_TILES.filter((x) => hidden.indexOf(x.url) < 0);
 
-    const items = builtIn.map((x) => Object.assign({ builtinUrl: x.url }, x));
-    loadTiles().forEach((tile, index) => {
-      items.push({
-        label: tile.label || labelFrom(tile.url),
-        url: tile.url,
-        customIndex: index
-      });
-    });
-
-    items.forEach((item) => {
-      const link = document.createElement('a');
-      link.className = 'tile';
-      link.href = item.url;
-      link.innerHTML =
-        '<div class="tile-icon">' + abbr(item.label) + '</div>' +
-        '<div class="tile-label"' + (appearance.showTileLabels === false ? ' style="display:none"' : '') + '>' + item.label + '</div>';
-      link.addEventListener('click', (e) => { e.preventDefault(); window.location.href = item.url; });
-
-      // Крестик удаления есть у всех плиток — и встроенных, и добавленных.
-      const del = document.createElement('button');
-      del.className = 'tile-del';
-      del.type = 'button';
-      del.title = 'Удалить ссылку с главной';
-      del.textContent = '\u00D7';
-      del.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (item.builtinUrl) {
-          const list = loadHiddenTiles();
-          if (list.indexOf(item.builtinUrl) < 0) list.push(item.builtinUrl);
-          saveHiddenTiles(list);
-        } else {
-          const list = loadTiles();
-          list.splice(item.customIndex, 1);
-          saveTiles(list);
-        }
+    builtIn.forEach((item) => {
+      row.appendChild(makeTile(item, item.color, () => {
+        const list = loadHiddenTiles();
+        if (list.indexOf(item.url) < 0) list.push(item.url);
+        saveHiddenTiles(list);
         renderTiles();
-      });
-      link.appendChild(del);
-      row.appendChild(link);
+      }));
     });
 
-    const add = document.createElement('div');
+    loadTiles().forEach((tile, index) => {
+      const item = { label: tile.label || labelFrom(tile.url), url: tile.url };
+      const color = TILE_COLORS[builtIn.length + index % TILE_COLORS.length] || '#93c5fd';
+      row.appendChild(makeTile(item, color, () => {
+        const list = loadTiles();
+        list.splice(index, 1);
+        saveTiles(list);
+        renderTiles();
+      }));
+    });
+
+    const add = document.createElement('button');
+    add.type = 'button';
     add.className = 'tile tile-add';
     add.id = 'addTileBtn';
     add.title = 'Добавить сайт';
-    add.innerHTML = '<div class="tile-icon">+</div><div class="tile-label">Добавить</div>';
+    add.innerHTML =
+      '<span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></span>' +
+      '<span class="tile-label">Добавить</span>';
     add.addEventListener('click', openModal);
     row.appendChild(add);
   }
@@ -498,8 +532,27 @@
     closeModal();
   });
 
+  // ── Поиск на стартовой ──────────────────────────────────────────────────
+  const searchInput = $('searchInput');
+  const searchHistoryBox = $('searchHistory');
+
+  function openSearchBar(initial) {
+    if (!startVisible || settingsOpen) return;
+    document.body.classList.add('search-open');
+    if (typeof initial === 'string' && initial) searchInput.value = initial;
+    renderSearchHistory();
+    searchInput.focus();
+  }
+
+  function closeSearchBar(force) {
+    if (!force && searchInput.value.trim()) return;
+    document.body.classList.remove('search-open');
+    hideSearchHistory();
+    if (force) searchInput.value = '';
+  }
+
   function doSearch() {
-    const query = $('searchInput').value.trim();
+    const query = searchInput.value.trim();
     if (!query) return;
     hideSearchHistory();
     saveSearchQuery(query);
@@ -514,9 +567,8 @@
   }
 
   function renderSearchHistory() {
-    const box = $('searchHistory');
-    box.innerHTML = '';
-    const q = $('searchInput').value.trim().toLowerCase();
+    searchHistoryBox.textContent = '';
+    const q = searchInput.value.trim().toLowerCase();
     const list = searchHistory.filter((h) => !q || h.toLowerCase().includes(q)).slice(0, q ? 6 : 8);
     list.forEach((h) => {
       const row = document.createElement('div');
@@ -524,7 +576,7 @@
 
       const icon = document.createElement('span');
       icon.className = 'sh-icon';
-      icon.textContent = '\uD83D\uDD52'; // 🕒
+      icon.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>';
 
       const text = document.createElement('span');
       text.className = 'sh-text';
@@ -534,7 +586,8 @@
       del.className = 'sh-del';
       del.type = 'button';
       del.title = 'Удалить из истории поиска';
-      del.textContent = '\u00D7';
+      del.setAttribute('aria-label', 'Удалить из истории поиска');
+      del.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
       del.addEventListener('click', (e) => {
         e.stopPropagation();
         removeSearchQuery(h);
@@ -545,32 +598,53 @@
       row.appendChild(text);
       row.appendChild(del);
       row.addEventListener('click', () => {
-        $('searchInput').value = h;
+        searchInput.value = h;
         hideSearchHistory();
         doSearch();
       });
-      box.appendChild(row);
+      searchHistoryBox.appendChild(row);
     });
-    box.classList.toggle('hidden', list.length === 0);
+    searchHistoryBox.classList.toggle('hidden', list.length === 0);
   }
 
-  function hideSearchHistory() { $('searchHistory').classList.add('hidden'); }
+  function hideSearchHistory() { searchHistoryBox.classList.add('hidden'); }
 
+  $('openSearch').addEventListener('click', () => openSearchBar(''));
   $('searchGo').addEventListener('click', doSearch);
-  $('searchInput').addEventListener('keydown', (e) => {
+  searchInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') doSearch();
-    if (e.key === 'Escape') hideSearchHistory();
+    if (e.key === 'Escape') { searchInput.value = ''; closeSearchBar(true); searchInput.blur(); }
   });
-  $('searchInput').addEventListener('focus', renderSearchHistory);
-  $('searchInput').addEventListener('input', renderSearchHistory);
-  $('searchInput').addEventListener('blur', () => setTimeout(hideSearchHistory, 140));
+  searchInput.addEventListener('focus', renderSearchHistory);
+  searchInput.addEventListener('input', renderSearchHistory);
+  searchInput.addEventListener('blur', () => setTimeout(() => {
+    hideSearchHistory();
+    if (!searchInput.value.trim()) closeSearchBar(false);
+  }, 140));
   $('engineSelect').addEventListener('change', () => {
     settings.engine = $('engineSelect').value;
     saveSettings(settings);
     syncSettings();
   });
 
-  // ── Настройки ───────────────────────────────────────────────────────────
+  // Печать на стартовой сразу открывает поиск.
+  document.addEventListener('keydown', (e) => {
+    if (!startVisible || settingsOpen) return;
+    const tag = String((e.target && e.target.tagName) || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '/' && !document.body.classList.contains('search-open')) {
+      e.preventDefault();
+      openSearchBar('');
+      return;
+    }
+    if (e.key.length === 1 && e.key !== ' ' && !document.body.classList.contains('search-open')) {
+      e.preventDefault();
+      openSearchBar(e.key);
+    }
+  });
+
+  // ── Настройки стартовой ─────────────────────────────────────────────────
   function showSettings(show) {
     settingsOpen = !!show;
     if (settingsOpen) syncSettings();
@@ -597,35 +671,19 @@
     $('setHomeEngine').value = engine;
     $('setStartup').value = settings.startup || 'newtab';
     $('setHomeUrl').value = settings.homeUrl || 'skeld://newtab';
-    $('setSpaceAnim').checked = settings.showStars !== false;
-    $('setHomeStars').checked = settings.showStars !== false;
-    $('setShowClock').checked = settings.showClock !== false;
-    $('setShowTiles').checked = settings.showTiles !== false;
+    const stars = appearance.effect === 'stars';
+    $('setSpaceAnim').checked = stars;
+    $('setHomeStars').checked = stars;
+    $('setShowClock').checked = appearance.showClock !== false;
+    $('setShowTiles').checked = appearance.showQuickLinks !== false;
     $('setShowNewYear').checked = settings.showNewYear !== false;
-    $('setSidebar').checked = settings.showSidebar !== false;
+    $('setSidebar').checked = settings.showSidebar !== false && appearance.showSidebar !== false;
     $('setAdblock').checked = settings.adblock !== false;
-    applyAccent();
   }
-
-  document.querySelectorAll('.swatch').forEach((swatch) => {
-    swatch.addEventListener('click', () => {
-      settings.accent = swatch.dataset.accent;
-      saveSettings(settings);
-      applyAccent();
-    });
-  });
 
   function bindSelect(id, key) {
     $(id).addEventListener('change', () => {
       settings[key] = $(id).value;
-      saveSettings(settings);
-      applyVisuals();
-      syncSettings();
-    });
-  }
-  function bindToggle(id, key) {
-    $(id).addEventListener('change', () => {
-      settings[key] = $(id).checked;
       saveSettings(settings);
       applyVisuals();
       syncSettings();
@@ -636,12 +694,43 @@
   bindSelect('setHomeEngine', 'engine');
   bindSelect('setStartup', 'startup');
   bindSelect('setHomeUrl', 'homeUrl');
-  bindToggle('setSpaceAnim', 'showStars');
-  bindToggle('setHomeStars', 'showStars');
-  bindToggle('setShowClock', 'showClock');
-  bindToggle('setShowTiles', 'showTiles');
-  bindToggle('setShowNewYear', 'showNewYear');
-  bindToggle('setSidebar', 'showSidebar');
+
+  $('setSpaceAnim').addEventListener('change', () => {
+    const on = $('setSpaceAnim').checked;
+    settings.showStars = on;
+    saveSettings(settings);
+    setAppearance({ effect: on ? 'stars' : 'none' });
+  });
+  $('setHomeStars').addEventListener('change', () => {
+    const on = $('setHomeStars').checked;
+    settings.showStars = on;
+    saveSettings(settings);
+    setAppearance({ effect: on ? 'stars' : 'none' });
+  });
+  $('setShowClock').addEventListener('change', () => {
+    const on = $('setShowClock').checked;
+    settings.showClock = on;
+    saveSettings(settings);
+    setAppearance({ showClock: on });
+  });
+  $('setShowTiles').addEventListener('change', () => {
+    const on = $('setShowTiles').checked;
+    settings.showTiles = on;
+    saveSettings(settings);
+    setAppearance({ showQuickLinks: on });
+  });
+  $('setShowNewYear').addEventListener('change', () => {
+    settings.showNewYear = $('setShowNewYear').checked;
+    saveSettings(settings);
+    applyVisuals();
+    syncSettings();
+  });
+  $('setSidebar').addEventListener('change', () => {
+    const on = $('setSidebar').checked;
+    settings.showSidebar = on;
+    saveSettings(settings);
+    if (appearance.showSidebar !== on) setAppearance({ showSidebar: on });
+  });
 
   $('goToTiles').addEventListener('click', () => {
     showSettings(false);
@@ -671,6 +760,7 @@
       localStorage.removeItem(TILES_KEY);
       localStorage.removeItem(HIDDEN_TILES_KEY);
       localStorage.removeItem(SEARCH_HISTORY_KEY);
+      settings = loadSettings();
       searchHistory = [];
       renderTiles();
     } catch (e) {}
@@ -694,21 +784,21 @@
     }).catch(() => {});
   }
 
-    // Синхронизация (если настройки меняются в браузере)
-  if (api.onPrefsChanged) {
-    api.onPrefsChanged((prefs) => {
-      if (!prefs) return;
-      if (prefs.appearance) {
-        appearance = Object.assign({}, appearance, prefs.appearance);
-        applyVisuals();
-        renderTiles();
-      }
-      const keys = ['engine','accent','showStars','showCrew','showSidebar','showClock','showTiles','showNewYear','startup','homeUrl','adblock'];
-      let changed = false;
-      keys.forEach((k) => { if (prefs[k] !== undefined) { settings[k] = prefs[k]; changed = true; } });
-      if (changed) { applyVisuals(); syncSettings(); }
-    });
+  // ── Синхронизация с браузером ───────────────────────────────────────────
+  function handlePrefs(prefs) {
+    if (!prefs) return;
+    let changed = false;
+    if (prefs.appearance) {
+      appearance = normalizeAppearance(Object.assign({}, appearance, prefs.appearance));
+      changed = true;
+    }
+    const keys = ['engine', 'showStars', 'showCrew', 'showSidebar', 'showClock', 'showTiles', 'showNewYear', 'startup', 'homeUrl', 'adblock'];
+    keys.forEach((k) => { if (prefs[k] !== undefined) { settings[k] = prefs[k]; changed = true; } });
+    if (changed) { applyVisuals(); syncSettings(); }
   }
+
+  if (api.onPrefsChanged) api.onPrefsChanged(handlePrefs);
+  else if (api.on) api.on('prefs:changed', handlePrefs);
 
   if (api.on) {
     api.on('skeld:page-state', (state) => {
@@ -721,5 +811,4 @@
 
   applyVisuals();
   syncSettings();
-  renderTiles();
 })();

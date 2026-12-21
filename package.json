@@ -1,6 +1,6 @@
 {
   "name": "skeld-browser",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Skeld Browser — быстрый десктопный браузер с тёмным UI в стиле Arc / Opera GX",
   "main": "main.js",
   "scripts": {

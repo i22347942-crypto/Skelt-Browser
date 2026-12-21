@@ -144,6 +144,8 @@
     const s = readSettings();
     engine = ENGINES[s.engine] ? s.engine : 'yandex';
     $('enginePill').textContent = 'Поиск: ' + ENGINES[engine].label;
+    const addrEngine = $('addrEngine');
+    if (addrEngine) addrEngine.textContent = ENGINES[engine].label;
     const showSidebar = appearance.showSidebar !== false && s.showSidebar !== false;
     sidebar.classList.toggle('hidden', !showSidebar);
     if (api.setSidebarVisible) api.setSidebarVisible(showSidebar);
@@ -156,21 +158,21 @@
   const APPEARANCE_DEFAULTS = {
     mode: 'normal',
     theme: 'midnight',
-    customColor1: '#7c6cff',
-    customColor2: '#4aa8ff',
+    customColor1: '#3b82f6',
+    customColor2: '#60a5fa',
     wallpaper: 'mountains',
     customWallpaper: '',
     customWallpaperName: '',
     effect: 'none',
-    contour: 'cut',
+    contour: 'rounded',
     contourIntensity: 'thin',
     showClock: true,
     showQuickLinks: true,
     showNotesWidget: false,
     showRamWidget: false,
     greeting: true,
-    bgDensity: 60,
-    tileSize: 56,
+    bgDensity: 82,
+    tileSize: 76,
     font: 'system',
     searchPos: 'center',
     showLogo: true,
@@ -182,29 +184,49 @@
   };
 
   const THEMES = {
-    midnight: { accent: '#7c6cff', accent2: '#4aa8ff', bg: '#0f1117', bgDeep: '#090b10', panel: '#161a24', panel2: '#1c2130', line: '#272d3d', text: '#e8ecf6', muted: '#929bb2', surface: '#141821' },
-    sunset:   { accent: '#ff8a5b', accent2: '#ff5f7a', bg: '#171018', bgDeep: '#100a12', panel: '#241824', panel2: '#2e1d2c', line: '#3e2a3a', text: '#f6ecef', muted: '#c3aeb8', surface: '#1d1420' },
-    forest:   { accent: '#5ce6a8', accent2: '#3ecf8e', bg: '#0d1513', bgDeep: '#08100e', panel: '#162220', panel2: '#1c2d29', line: '#28403a', text: '#e8f5f0', muted: '#96b5a8', surface: '#121d1a' },
-    ocean:    { accent: '#4aa8ff', accent2: '#5ce6ff', bg: '#0c141c', bgDeep: '#070e14', panel: '#15222e', panel2: '#1b2b3a', line: '#274058', text: '#e8f2fb', muted: '#96b1c8', surface: '#111c27' },
-    sakura:   { accent: '#f08ab0', accent2: '#ffb7d0', bg: '#181015', bgDeep: '#110b10', panel: '#261a22', panel2: '#30202a', line: '#432e3a', text: '#f7eef2', muted: '#c7aeb9', surface: '#1d141a' },
-    lighthouse:{accent: '#f7c86a', accent2: '#7cc8ff', bg: '#11141b', bgDeep: '#0a0d13', panel: '#1a1f2a', panel2: '#222836', line: '#31394c', text: '#f2f2ea', muted: '#b0b6c6', surface: '#151a24' },
-    glow:     { accent: '#a07cff', accent2: '#5ce6ff', bg: '#100f1a', bgDeep: '#0a0912', panel: '#1a1830', panel2: '#221f3d', line: '#342f58', text: '#efedfa', muted: '#a8a2c8', surface: '#15132a' }
+    midnight:   { accent: '#3b82f6', accent2: '#60a5fa', sky1: '#0b1220', sky2: '#1e293b', hill1: '#0f172a', hill2: '#0c1322', hill3: '#090b11', orb: 'rgba(226, 232, 240, 0.82)' },
+    twilight:   { accent: '#a78bfa', accent2: '#f0abfc', sky1: '#1a1026', sky2: '#3b2438', hill1: '#21172b', hill2: '#150f1d', hill3: '#0b0810', orb: 'rgba(244, 214, 255, 0.75)' },
+    forest:     { accent: '#34d399', accent2: '#6ee7b7', sky1: '#07120f', sky2: '#16352a', hill1: '#0d241d', hill2: '#091713', hill3: '#050b09', orb: 'rgba(220, 252, 231, 0.72)' },
+    lagoon:     { accent: '#22d3ee', accent2: '#67e8f9', sky1: '#06141a', sky2: '#123740', hill1: '#0b252d', hill2: '#07181d', hill3: '#040c0f', orb: 'rgba(207, 250, 254, 0.78)' },
+    sakura:     { accent: '#f472b6', accent2: '#fbcfe8', sky1: '#1d1218', sky2: '#3d2130', hill1: '#2b1924', hill2: '#1b1018', hill3: '#0d090c', orb: 'rgba(251, 207, 232, 0.76)' },
+    lighthouse: { accent: '#fbbf24', accent2: '#fde68a', sky1: '#0a1324', sky2: '#3d2c21', hill1: '#131c2b', hill2: '#0c121c', hill3: '#070a10', orb: 'rgba(253, 230, 138, 0.86)' },
+    aurora:     { accent: '#2dd4bf', accent2: '#5eead4', sky1: '#051316', sky2: '#0e2f31', hill1: '#0a2124', hill2: '#071619', hill3: '#040b0d', orb: 'rgba(209, 250, 229, 0.7)' }
   };
 
-  const WALLPAPERS = {
-    mountains: { bg: 'radial-gradient(ellipse at 50% 0%, #202d5a 0%, #0f1320 55%, #090b10 100%)', overlay: '' },
-    space: { bg: 'radial-gradient(ellipse at 30% 30%, #2a1855 0%, #100d22 45%, #070812 100%)', overlay: '' },
-    forestSunset: { bg: 'linear-gradient(180deg, #7a3a2a 0%, #c86a3a 35%, #2a1a14 70%, #120e0c 100%)', overlay: '' },
-    aurora: { bg: 'linear-gradient(180deg, #071a1e 0%, #0a1a22 45%, #050c12 100%)', overlay: 'radial-gradient(ellipse 80% 40% at 50% 25%, rgba(78,242,176,0.16), transparent 70%), radial-gradient(ellipse 60% 35% at 60% 35%, rgba(90,200,255,0.12), transparent 70%)' },
-    minimal: { bg: 'linear-gradient(145deg, #1b1e26 0%, #0d0f14 100%)', overlay: '' }
+  const APPEARANCE_MIGRATION = {
+    themes: { sunset: 'twilight', ocean: 'lagoon', glow: 'aurora' },
+    wallpapers: { space: 'stars', forestSunset: 'mountains', aurora: 'fog', minimal: 'fog' },
+    contours: { soft: 'rounded', facet: 'edge' }
   };
+
+  const CONTOURS = ['rounded', 'cut', 'square', 'capsule', 'blade', 'leaf', 'arch', 'ticket', 'chip', 'orbit', 'shield', 'edge'];
+
+  function normalizeAppearance(raw) {
+    const a = Object.assign({}, APPEARANCE_DEFAULTS, raw || {});
+    if (APPEARANCE_MIGRATION.themes[a.theme]) a.theme = APPEARANCE_MIGRATION.themes[a.theme];
+    if (a.theme !== 'custom' && !THEMES[a.theme]) a.theme = 'midnight';
+    if (APPEARANCE_MIGRATION.wallpapers[a.wallpaper]) a.wallpaper = APPEARANCE_MIGRATION.wallpapers[a.wallpaper];
+    if (['mountains', 'stars', 'fog', 'custom'].indexOf(a.wallpaper) < 0) a.wallpaper = 'mountains';
+    if (a.wallpaper === 'custom' && !a.customWallpaper) a.wallpaper = 'mountains';
+    if (APPEARANCE_MIGRATION.contours[a.contour]) a.contour = APPEARANCE_MIGRATION.contours[a.contour];
+    if (CONTOURS.indexOf(a.contour) < 0) a.contour = 'rounded';
+    if (['none', 'thin', 'neon'].indexOf(a.contourIntensity) < 0) a.contourIntensity = 'thin';
+    if (['none', 'stars', 'snow'].indexOf(a.effect) < 0) a.effect = 'none';
+    const density = Number(a.bgDensity);
+    a.bgDensity = Number.isFinite(density) ? Math.max(20, Math.min(100, Math.round(density))) : 82;
+    const tile = Number(a.tileSize);
+    a.tileSize = Number.isFinite(tile) && tile >= 64 ? Math.max(64, Math.min(112, Math.round(tile))) : 76;
+    if (a.customColor1 && !/^#[0-9a-f]{6}$/i.test(a.customColor1)) a.customColor1 = '#3b82f6';
+    if (a.customColor2 && !/^#[0-9a-f]{6}$/i.test(a.customColor2)) a.customColor2 = '#60a5fa';
+    return a;
+  }
 
   function loadAppearance() {
     try {
       const raw = localStorage.getItem(APPEARANCE_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
-      return Object.assign({}, APPEARANCE_DEFAULTS, parsed || {});
-    } catch (e) { return Object.assign({}, APPEARANCE_DEFAULTS); }
+      return normalizeAppearance(parsed);
+    } catch (e) { return normalizeAppearance(null); }
   }
 
   let appearance = loadAppearance();
@@ -216,26 +238,26 @@
 
   function getActiveTheme() {
     if (appearance.theme === 'custom') {
+      const col1 = appearance.customColor1 || '#3b82f6';
+      const col2 = appearance.customColor2 || '#60a5fa';
       return {
-        accent: appearance.customColor1 || '#7c6cff',
-        accent2: appearance.customColor2 || '#4aa8ff',
-        bg: '#0f1117', bgDeep: '#090b10', panel: '#161a24', panel2: '#1c2130', line: '#272d3d', text: '#e8ecf6', muted: '#929bb2', surface: '#141821'
+        accent: col1,
+        accent2: col2,
+        sky1: '#09090b',
+        sky2: col1,
+        hill1: '#111827',
+        hill2: '#0d1118',
+        hill3: '#08090d',
+        orb: hexToRgba(col2, 0.82)
       };
     }
     return THEMES[appearance.theme] || THEMES.midnight;
   }
 
-  function hexToRgb(hex) {
+  function hexToRgba(hex, alpha) {
     const m = String(hex || '').trim().match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
-    if (!m) return null;
-    return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
-  }
-  function mix(hex, white, alpha) {
-    const c = hexToRgb(hex) || { r: 124, g: 108, b: 255 };
-    const r = Math.round(c.r + (255 - c.r) * white);
-    const g = Math.round(c.g + (255 - c.g) * white);
-    const b = Math.round(c.b + (255 - c.b) * white);
-    return `rgba(${r},${g},${b},${alpha})`;
+    if (!m) return 'rgba(96, 165, 250, ' + alpha + ')';
+    return 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + alpha + ')';
   }
 
   function applyAppearance() {
@@ -243,31 +265,22 @@
     const root = document.documentElement.style;
     root.setProperty('--accent', t.accent);
     root.setProperty('--accent-2', t.accent2);
-    root.setProperty('--bg', t.bg);
-    root.setProperty('--bg-deep', t.bgDeep);
-    root.setProperty('--panel', t.panel);
-    root.setProperty('--panel-2', t.panel2);
-    root.setProperty('--line', t.line);
-    root.setProperty('--text', t.text);
-    root.setProperty('--muted', t.muted);
-
-    // app background with wallpaper
-    let bgCss = `radial-gradient(900px 480px at 82% -12%, ${mix(t.accent,0,0.16)}, transparent 62%), radial-gradient(700px 420px at -8% 108%, ${mix(t.accent2,0,0.10)}, transparent 60%), ${t.bg}`;
-    if (appearance.wallpaper === 'custom' && appearance.customWallpaper) {
-      bgCss = `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url("${appearance.customWallpaper}") center / cover no-repeat`;
-    } else {
-      const w = WALLPAPERS[appearance.wallpaper] || WALLPAPERS.mountains;
-      const overlay = w.overlay ? w.overlay + ', ' : '';
-      bgCss = `radial-gradient(900px 480px at 82% -12%, ${mix(t.accent,0,0.14)}, transparent 62%), ${overlay}${w.bg}`;
-    }
-    appShell.style.background = bgCss;
-    appShell.style.backgroundColor = t.bg;
+    root.setProperty('--accent-soft', hexToRgba(t.accent, 0.14));
+    root.setProperty('--accent-line', hexToRgba(t.accent, 0.55));
+    root.setProperty('--sky-1', t.sky1);
+    root.setProperty('--sky-2', t.sky2);
+    root.setProperty('--hill-1', t.hill1);
+    root.setProperty('--hill-2', t.hill2);
+    root.setProperty('--hill-3', t.hill3);
+    root.setProperty('--orb', t.orb);
+    root.setProperty('--overlay-opacity', (Math.max(20, Math.min(100, Number(appearance.bgDensity) || 82)) / 100).toFixed(2));
 
     appShell.classList.toggle('game-mode', appearance.mode === 'game');
     appShell.classList.toggle('lite-ui', !!appearance.lite);
     appShell.classList.toggle('compact-ui', !!appearance.compact);
     appShell.classList.toggle('no-animations', appearance.animations === false);
-    appShell.dataset.contour = appearance.contour || 'cut';
+    appShell.classList.toggle('no-brand', appearance.showLogo === false);
+    appShell.dataset.contour = appearance.contour || 'rounded';
     appShell.dataset.contourIntensity = appearance.contourIntensity || 'thin';
 
     // Sidebar visibility (appearance overrides)
@@ -315,24 +328,39 @@
   function syncAppearanceUI() {
     const qa = (sel) => Array.from(document.querySelectorAll(sel));
 
-    qa('.ap-segment-btn[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === appearance.mode));
-    qa('.ap-tab[data-ap-tab]').forEach((b) => b.classList.toggle('active', b.dataset.apTab === (appearance._tab || 'themes')));
+    qa('.ap-segment-btn[data-mode]').forEach((b) => {
+      const on = b.dataset.mode === appearance.mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    qa('.ap-tab[data-ap-tab]').forEach((b) => {
+      const on = b.dataset.apTab === (appearance._tab || 'themes');
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
     qa('.ap-pane').forEach((p) => p.classList.toggle('active', p.id === 'ap-' + (appearance._tab || 'themes')));
+    const panelMode = $('panelMode');
+    if (panelMode) panelMode.textContent = 'Режим: ' + (appearance.mode === 'game' ? 'Game' : 'Обычный');
 
     qa('.theme-card[data-theme]').forEach((c) => c.classList.toggle('active', c.dataset.theme === appearance.theme));
     const customBox = $('customColorsBox');
     if (customBox) customBox.classList.toggle('hidden', appearance.theme !== 'custom');
     const c1 = $('customColor1'); const c2 = $('customColor2');
-    if (c1) c1.value = appearance.customColor1 || '#7c6cff';
-    if (c2) c2.value = appearance.customColor2 || '#4aa8ff';
+    const col1 = appearance.customColor1 || '#3b82f6';
+    const col2 = appearance.customColor2 || '#60a5fa';
+    if (c1) c1.value = col1;
+    if (c2) c2.value = col2;
     const c1h = $('customColor1Hex'); const c2h = $('customColor2Hex');
-    if (c1h) c1h.textContent = (appearance.customColor1 || '#7c6cff').toUpperCase();
-    if (c2h) c2h.textContent = (appearance.customColor2 || '#4aa8ff').toUpperCase();
-    const grad = document.getElementById('c1');
-    if (grad) {
-      const stops = grad.querySelectorAll('stop');
-      if (stops[0]) stops[0].setAttribute('stop-color', appearance.customColor1 || '#7c6cff');
-      if (stops[1]) stops[1].setAttribute('stop-color', appearance.customColor2 || '#4aa8ff');
+    if (c1h) c1h.textContent = col1.toUpperCase();
+    if (c2h) c2h.textContent = col2.toUpperCase();
+    const customCard = $('customThemeCard');
+    if (customCard) {
+      customCard.style.setProperty('--sky1', '#09090b');
+      customCard.style.setProperty('--sky2', col1);
+      customCard.style.setProperty('--hill1', '#111827');
+      customCard.style.setProperty('--hill2', '#0d1118');
+      customCard.style.setProperty('--hill3', '#08090d');
+      customCard.style.setProperty('--orb', hexToRgba(col2, 0.82));
     }
 
     qa('.wall-card[data-wall]').forEach((c) => c.classList.toggle('active', c.dataset.wall === appearance.wallpaper));
@@ -369,7 +397,7 @@
     if (dens) { dens.value = String(appearance.bgDensity); dens.style.setProperty('--range-pct', appearance.bgDensity + '%'); }
     if (densV) densV.textContent = appearance.bgDensity + '%';
     const ts = $('tileSize'); const tsV = $('tileSizeVal');
-    if (ts) { ts.value = String(appearance.tileSize); const pct = ((appearance.tileSize - 40) / 40 * 100); ts.style.setProperty('--range-pct', pct + '%'); }
+    if (ts) { ts.value = String(appearance.tileSize); const pct = ((appearance.tileSize - 64) / 48 * 100); ts.style.setProperty('--range-pct', Math.max(0, Math.min(100, pct)) + '%'); }
     if (tsV) tsV.textContent = appearance.tileSize + 'px';
 
     const font = $('dFont'); if (font) font.value = appearance.font || 'system';
@@ -378,32 +406,32 @@
 
   function initAppearancePanel() {
     const panel = $('appearancePanel');
-    const btn = $('btnAppearance');
+    const toggles = [$('btnAppearance'), $('btnAppearanceNav')].filter(Boolean);
     const close = $('appearanceClose');
     if (!panel) return;
 
     function openAppearance() {
       panel.classList.remove('hidden');
       panel.classList.add('open');
-      if (btn) btn.classList.add('active');
+      toggles.forEach((b) => b.classList.add('active'));
       syncAppearanceUI();
     }
     function closeAppearance() {
       panel.classList.add('hidden');
       panel.classList.remove('open');
-      if (btn) btn.classList.remove('active');
+      toggles.forEach((b) => b.classList.remove('active'));
     }
     function toggleAppearance() {
       if (panel.classList.contains('hidden')) openAppearance(); else closeAppearance();
     }
 
-    if (btn) btn.addEventListener('click', (e) => { e.stopPropagation(); toggleAppearance(); });
+    toggles.forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); toggleAppearance(); }));
     if (close) close.addEventListener('click', closeAppearance);
 
     document.addEventListener('click', (e) => {
       if (panel.classList.contains('hidden')) return;
       if (panel.contains(e.target)) return;
-      if (btn && btn.contains(e.target)) return;
+      if (toggles.some((b) => b.contains(e.target))) return;
       closeAppearance();
     });
 
@@ -448,7 +476,7 @@
       const input = $('wallUrlInput');
       const val = String((input && input.value) || '').trim();
       if (!/^https?:\/\//i.test(val)) {
-        if (input) { input.focus(); input.style.borderColor = '#ff6470'; setTimeout(() => { input.style.borderColor = ''; }, 800); }
+        if (input) { input.focus(); input.style.borderColor = '#ef4444'; setTimeout(() => { input.style.borderColor = ''; }, 800); }
         return;
       }
       setAppearance({ wallpaper: 'custom', customWallpaper: val, customWallpaperName: '' });
@@ -566,20 +594,23 @@
 
   function renderTabs() {
     tabsList.innerHTML = '';
+    const singleTab = tabs.length <= 1;
+    tabsList.classList.toggle('single-tab', singleTab);
     tabs.forEach((tab) => {
       const chip = document.createElement('div');
       chip.className = 'tab' + (tab.id === activeTabId ? ' active' : '') + (tab.loading ? ' loading' : '');
       chip.title = tab.title || displayUrl(tab.url);
       chip.innerHTML =
-        '<span class="tab-icon">' + (isInternal(tab.url) ? 'S' : '#') + '</span>' +
+        '<span class="tab-dot' + (isInternal(tab.url) ? ' internal' : '') + '"></span>' +
         '<span class="tab-title">' + esc(tab.title || 'Новая вкладка') + '</span>' +
-        '<button class="tab-close" title="Закрыть">&#10005;</button>';
+        '<button class="tab-close" type="button" title="Закрыть" aria-label="Закрыть"' + (singleTab ? ' disabled' : '') + '><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>';
       chip.addEventListener('click', (e) => {
-        if (e.target && e.target.classList.contains('tab-close')) return;
+        if (e.target && e.target.closest && e.target.closest('.tab-close')) return;
         switchTab(tab.id);
       });
       chip.querySelector('.tab-close').addEventListener('click', (e) => {
         e.stopPropagation();
+        if (tabs.length <= 1) return;
         closeTab(tab.id);
       });
       tabsList.appendChild(chip);
@@ -587,7 +618,7 @@
 
     const active = tabs.find((t) => t.id === activeTabId);
     addressBar.value = active ? displayUrl(active.url) : '';
-    $('secureDot').style.background = active && /^https:\/\//i.test(active.url) ? 'var(--ok)' : 'var(--muted)';
+    $('secureDot').classList.toggle('insecure', !(active && /^https:\/\//i.test(active.url)));
     updateStar();
     syncPageState();
   }
@@ -665,6 +696,8 @@
   }
 
   function closeTab(id) {
+    // Последнюю вкладку закрыть нельзя — она остаётся в окне.
+    if (tabs.length <= 1) { renderTabs(); return; }
     const index = tabs.findIndex((t) => t.id === id);
     if (index < 0) return;
     const [tab] = tabs.splice(index, 1);
@@ -673,7 +706,6 @@
     if (activeTabId === id) {
       const next = tabs[Math.max(0, index - 1)] || tabs[0];
       if (next) switchTab(next.id);
-      else { activeTabId = null; createTab(newTabUrl); }
     } else renderTabs();
   }
 
@@ -728,16 +760,16 @@
 
     // Прошлые поиски показываются даже при пустой строке — просто по клику в поле.
     searchHistory.filter((h) => !q || h.toLowerCase().includes(q)).slice(0, q ? 6 : 8)
-      .forEach((h) => push({ url: searchUrl(h), label: h, kind: 'Поиск', icon: '🕒', query: h }));
+      .forEach((h) => push({ url: searchUrl(h), label: h, kind: 'Поиск', icon: 'clock', query: h }));
 
     if (!q) { sugIndex = -1; renderSuggestions(); return; }
 
     history.filter((h) => (h.url + ' ' + h.title).toLowerCase().includes(q)).slice(0, 5)
-      .forEach((h) => push({ url: h.url, label: h.title || h.url, kind: 'История', icon: '#' }));
+      .forEach((h) => push({ url: h.url, label: h.title || h.url, kind: 'История', icon: 'history' }));
     bookmarks.filter((b) => (b.url + ' ' + b.title).toLowerCase().includes(q)).slice(0, 5)
-      .forEach((b) => push({ url: b.url, label: b.title || b.url, kind: 'Закладка', icon: '*' }));
+      .forEach((b) => push({ url: b.url, label: b.title || b.url, kind: 'Закладка', icon: 'bookmark' }));
     if (!/^https?:\/\//i.test(q)) {
-      push({ url: searchUrl(raw), label: 'Искать: ' + raw, kind: ENGINES[engine].label, icon: '>' });
+      push({ url: searchUrl(raw), label: 'Искать: ' + raw, kind: ENGINES[engine].label, icon: 'search' });
     }
     sugIndex = -1;
     renderSuggestions();
@@ -751,7 +783,7 @@
 
       const icon = document.createElement('span');
       icon.className = 'sug-icon';
-      icon.textContent = item.icon;
+      icon.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-' + item.icon + '"/></svg>';
       row.appendChild(icon);
 
       const text = document.createElement('span');
@@ -764,7 +796,8 @@
         del.className = 'sug-del';
         del.type = 'button';
         del.title = 'Удалить из истории поиска';
-        del.textContent = '\u00D7';
+        del.setAttribute('aria-label', 'Удалить из истории поиска');
+        del.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
         del.addEventListener('click', (e) => {
           e.stopPropagation();
           removeSearchQuery(item.query);
@@ -819,9 +852,9 @@
   function updateStar() {
     const tab = activeTab();
     const star = $('btnStar');
-    const found = tab && bookmarks.some((b) => b.url === tab.url);
-    star.classList.toggle('on', !!found);
-    star.textContent = found ? '★' : '☆';
+    const found = !!tab && bookmarks.some((b) => b.url === tab.url);
+    star.classList.toggle('on', found);
+    star.title = found ? 'В закладках (Ctrl+D)' : 'В закладки (Ctrl+D)';
   }
 
   function addBookmark() {
@@ -845,9 +878,9 @@
       row.className = 'item';
       row.innerHTML = '<span class="item-title">' + esc(b.title || b.url) + '</span>' +
         '<span class="item-url">' + esc(b.url) + '</span>' +
-        '<button class="item-del" title="Удалить">&#10005;</button>';
+        '<button class="item-del" type="button" title="Удалить" aria-label="Удалить"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>';
       row.addEventListener('click', (e) => {
-        if (e.target.classList.contains('item-del')) {
+        if (e.target.closest && e.target.closest('.item-del')) {
           bookmarks.splice(i, 1); saveJSON(BOOKMARKS_KEY, bookmarks); renderBookmarks(); updateStar(); return;
         }
         if (activeTabId) loadUrlInTab(activeTabId, b.url); else createTab(b.url);
@@ -865,9 +898,9 @@
       row.className = 'item';
       row.innerHTML = '<span class="item-title">' + esc(h.title || h.url) + '</span>' +
         '<span class="item-url">' + esc(new Date(h.at || Date.now()).toLocaleString('ru-RU')) + '</span>' +
-        '<button class="item-del" title="Удалить">&#10005;</button>';
+        '<button class="item-del" type="button" title="Удалить" aria-label="Удалить"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>';
       row.addEventListener('click', (e) => {
-        if (e.target.classList.contains('item-del')) {
+        if (e.target.closest && e.target.closest('.item-del')) {
           history.splice(i, 1); saveJSON(HISTORY_KEY, history); renderHistory(); return;
         }
         if (activeTabId) loadUrlInTab(activeTabId, h.url); else createTab(h.url);
@@ -996,8 +1029,14 @@
       if (ENGINES[prefs.engine]) {
         engine = prefs.engine;
         $('enginePill').textContent = 'Поиск: ' + ENGINES[engine].label;
+        const addrEngine = $('addrEngine');
+        if (addrEngine) addrEngine.textContent = ENGINES[engine].label;
       }
       if (typeof prefs.showSidebar === 'boolean') sidebar.classList.toggle('hidden', !prefs.showSidebar);
+      if (prefs.appearance) {
+        appearance = normalizeAppearance(Object.assign({}, appearance, prefs.appearance));
+        applyAppearance();
+      }
     });
     api.on('ui:sidebar', (data) => {
       sidebar.classList.toggle('hidden', !data.visible);
@@ -1060,12 +1099,12 @@
     return parts.join(' · ');
   }
 
-  function dlButton(label, title, onClick) {
+  function dlButton(icon, title, onClick) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = label;
     btn.title = title;
     btn.setAttribute('aria-label', title);
+    btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-' + icon + '"/></svg>';
     btn.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
     return btn;
   }
@@ -1081,11 +1120,29 @@
   }
 
   function renderDownloads() {
-    const active = downloadItems.filter((d) => d.state === 'progressing' || d.state === 'paused').length;
+    const activeItems = downloadItems.filter((d) => d.state === 'progressing' || d.state === 'paused');
+    const active = activeItems.length;
     downloadBadge.textContent = active > 9 ? '9+' : String(active);
     downloadBadge.classList.toggle('hidden', active === 0);
     downloadsEmpty.classList.toggle('hidden', downloadItems.length > 0);
     downloadsList.textContent = '';
+
+    // Кольцевой индикатор прогресса в кнопке загрузок.
+    const ring = $('dlRing');
+    const trigger = $('btnDownloadsBubble');
+    if (ring) {
+      let percent = 0;
+      if (active > 0) {
+        let received = 0;
+        let total = 0;
+        activeItems.forEach((d) => { received += Number(d.received) || 0; total += Number(d.total) || 0; });
+        percent = total > 0 ? Math.min(100, (received / total) * 100) : 35;
+      }
+      const circumference = 2 * Math.PI * 15;
+      ring.style.strokeDasharray = circumference.toFixed(2);
+      ring.style.strokeDashoffset = (circumference * (1 - percent / 100)).toFixed(2);
+    }
+    if (trigger) trigger.classList.toggle('active', active > 0);
 
     downloadItems.forEach((item) => {
       const row = document.createElement('div');
@@ -1110,20 +1167,20 @@
       actions.className = 'dl-actions';
       if (item.state === 'progressing' || item.state === 'paused') {
         actions.appendChild(dlButton(
-          item.paused ? '▶' : '❚❚',
+          item.paused ? 'play' : 'pause',
           item.paused ? 'Продолжить' : 'Пауза',
           () => {
             if (item.paused && api.resumeDownload) api.resumeDownload(item.id);
             else if (!item.paused && api.pauseDownload) api.pauseDownload(item.id);
           }
         ));
-        actions.appendChild(dlButton('✕', 'Отменить', () => api.cancelDownload && api.cancelDownload(item.id)));
+        actions.appendChild(dlButton('close', 'Отменить', () => api.cancelDownload && api.cancelDownload(item.id)));
       } else {
         if (item.state === 'completed') {
-          actions.appendChild(dlButton('↗', 'Открыть файл', () => api.openDownload && api.openDownload(item.id)));
-          actions.appendChild(dlButton('⌖', 'Показать в папке', () => api.showDownload && api.showDownload(item.id)));
+          actions.appendChild(dlButton('external', 'Открыть файл', () => api.openDownload && api.openDownload(item.id)));
+          actions.appendChild(dlButton('folder', 'Показать в папке', () => api.showDownload && api.showDownload(item.id)));
         }
-        actions.appendChild(dlButton('✕', 'Убрать из списка', () => api.removeDownload && api.removeDownload(item.id)));
+        actions.appendChild(dlButton('close', 'Убрать из списка', () => api.removeDownload && api.removeDownload(item.id)));
       }
       top.appendChild(name);
       top.appendChild(actions);
@@ -1161,7 +1218,13 @@
 
   if (api.getAdblock) {
     api.getAdblock().then((res) => {
-      $('adblockPill').textContent = 'Блокировка рекламы: ' + (!res || res.enabled !== false ? 'вкл.' : 'выкл.');
+      const enabled = !res || res.enabled !== false;
+      $('adblockPill').textContent = 'Блокировка рекламы: ' + (enabled ? 'вкл.' : 'выкл.');
+      const navPill = $('adblockNavPill');
+      if (navPill) {
+        navPill.classList.toggle('off', !enabled);
+        navPill.title = enabled ? 'Блокировка рекламы включена' : 'Блокировка рекламы выключена';
+      }
     }).catch(() => {});
   }
   applyEngine();

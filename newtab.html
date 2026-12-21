@@ -7,13 +7,31 @@
   <link rel="icon" type="image/png" href="build/icon.png">
   <style>
     :root {
-      --bg: #0f1117;
-      --panel: rgba(22, 26, 36, .78);
-      --edge: rgba(255, 255, 255, .09);
-      --text: #e8ecf6;
-      --muted: #929bb2;
-      --accent: #7c6cff;
-      --accent-2: #4aa8ff;
+      --bg: #09090b;
+      --panel: #121215;
+      --surface: #17171b;
+      --panel-2: #1d1d22;
+      --edge: rgba(255, 255, 255, 0.1);
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --faint: #63636b;
+      --accent: #3b82f6;
+      --accent-2: #60a5fa;
+      --sky-1: #0b1220;
+      --sky-2: #1e293b;
+      --hill-1: #0f172a;
+      --hill-2: #0c1322;
+      --hill-3: #090b11;
+      --orb: rgba(226, 232, 240, 0.82);
+      --overlay-opacity: 0.82;
+      --stars-pattern-opacity: 0;
+      --tile-w: 76px;
+      --addr-radius: 14px;
+      --tile-radius: 12px;
+      --fast: .16s cubic-bezier(.4, 0, .2, 1);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -28,102 +46,530 @@
       color: var(--text);
       font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
       font-size: 13px;
+      -webkit-font-smoothing: antialiased;
       user-select: none;
     }
     button, input, select, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; }
-    .shell { position: relative; width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; }
+    svg { display: block; }
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
     .hidden { display: none !important; }
-    .bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 8%, #1b2140 0%, #0f1117 58%, #090b10 100%); }
-    .nebula { position: absolute; width: 55vw; height: 55vh; border-radius: 50%; filter: blur(85px); opacity: .16; pointer-events: none; }
-    .nebula.a { top: -12%; left: -6%; background: #6b62ff; }
-    .nebula.b { bottom: -12%; right: -6%; background: #3a91ff; }
-    .stars { position: absolute; inset: 0; overflow: hidden; }
-    .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #dbe4ff; animation: twinkle 4s ease-in-out infinite; }
-    @keyframes twinkle { 0%, 100% { opacity: .2; } 50% { opacity: .75; } }
-    .crew { position: absolute; font-size: 34px; opacity: .28; pointer-events: none; animation: drift 24s linear infinite; }
-    @keyframes drift { from { left: -60px; top: 34%; } to { left: calc(100% + 60px); top: 27%; } }
-    .content { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 30px 20px 70px; }
-    .brand { font-size: clamp(30px, 5vw, 50px); font-weight: 800; letter-spacing: 8px; color: #f3f5ff; text-shadow: 0 0 30px rgba(124, 108, 255, .35); }
-    .brand span { color: var(--accent); }
-    .search { width: min(650px, 92%); display: flex; align-items: center; gap: 6px; padding: 6px; border: 1px solid var(--edge); border-radius: 30px; background: var(--panel); backdrop-filter: blur(12px); }
-    .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 108, 255, .18); }
-    .search select { padding: 9px 11px; border: 1px solid var(--edge); border-radius: 20px; background: rgba(0, 0, 0, .32); outline: none; cursor: pointer; }
-    .search input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; outline: 0; background: transparent; user-select: text; }
-    .search input::placeholder { color: var(--muted); }
-    .search-area { position: relative; width: min(650px, 92%); }
-    .search-area .search { width: 100%; }
-    .search-history { position: absolute; top: calc(100% + 7px); left: 0; right: 0; z-index: 8; max-height: 260px; overflow: auto; padding: 6px; border: 1px solid var(--edge); border-radius: 12px; background: #1a1f2c; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); animation: pop .14s ease; }
+
+    /* ── Контуры (как в панели «Оформление») ───────────────────────────── */
+    body[data-contour="rounded"] { --addr-radius: 14px; --tile-radius: 12px; }
+    body[data-contour="cut"] { --addr-radius: 12px 4px 12px 4px; --tile-radius: 12px 4px 12px 4px; }
+    body[data-contour="square"] { --addr-radius: 4px; --tile-radius: 4px; }
+    body[data-contour="capsule"] { --addr-radius: 999px; --tile-radius: 24px; }
+    body[data-contour="blade"] { --addr-radius: 4px 18px 4px 18px; --tile-radius: 4px 18px 4px 18px; }
+    body[data-contour="leaf"] { --addr-radius: 0 22px 0 22px; --tile-radius: 0 16px 0 16px; }
+    body[data-contour="arch"] { --addr-radius: 22px 22px 5px 5px; --tile-radius: 18px 18px 5px 5px; }
+    body[data-contour="ticket"] { --addr-radius: 8px 2px 8px 2px; --tile-radius: 8px 2px 8px 2px; }
+    body[data-contour="chip"] { --addr-radius: 2px; --tile-radius: 2px; }
+    body[data-contour="orbit"] { --addr-radius: 999px; --tile-radius: 999px; }
+    body[data-contour="shield"] { --addr-radius: 6px 6px 18px 18px; --tile-radius: 6px 6px 16px 16px; }
+    body[data-contour="edge"] { --addr-radius: 16px 4px 4px 4px; --tile-radius: 16px 4px 4px 4px; }
+
+    /* ── Каркас и сцена ────────────────────────────────────────────────── */
+    .shell { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden; background: #0c0c0f; }
+    .scene { position: absolute; inset: 0; overflow: hidden; }
+    .scene-sky {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 58%, #0a0c11 100%);
+      transition: background .45s ease;
+    }
+    .scene-stars {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: var(--stars-pattern-opacity);
+      transition: opacity .3s ease;
+      background-image:
+        radial-gradient(1px 1px at 18% 24%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1px 1px at 72% 18%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1.5px 1.5px at 42% 38%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1px 1px at 86% 44%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 28% 56%, rgba(255, 255, 255, 0.55), transparent);
+      background-size: 240px 220px, 300px 260px, 360px 300px, 280px 240px, 320px 280px;
+    }
+    body[data-wallpaper="stars"],
+    body[data-effect="stars"] { --stars-pattern-opacity: 0.9; }
+    .scene-orb {
+      position: absolute;
+      top: 9%;
+      right: 12%;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--orb);
+      opacity: 0.75;
+      filter: blur(0.2px);
+      box-shadow: 0 0 36px 6px var(--orb);
+      transition: background .45s ease, box-shadow .45s ease;
+    }
+    .scene-landscape { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 78%; }
+    .scene-landscape path { transition: fill .45s ease; }
+    .scene-overlay {
+      position: absolute;
+      inset: 0;
+      opacity: var(--overlay-opacity);
+      background: linear-gradient(180deg, rgba(9, 9, 11, 0.12) 0%, rgba(9, 9, 11, 0.38) 62%, rgba(9, 9, 11, 0.86) 100%);
+      transition: opacity .25s ease, background .3s ease;
+    }
+    body[data-wallpaper="fog"] .scene-overlay {
+      background: linear-gradient(180deg, rgba(148, 163, 184, 0.16), rgba(9, 9, 11, 0.9));
+    }
+    body.custom-wall .scene-landscape,
+    body.custom-wall .scene-orb { display: none; }
+
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: #dbe4ff;
+      box-shadow: 0 0 4px rgba(219, 228, 255, 0.4);
+      animation: twinkle 4s ease-in-out infinite;
+    }
+    @keyframes twinkle { 0%, 100% { opacity: .2; } 50% { opacity: .8; } }
+    .snowflake {
+      position: absolute;
+      top: -10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.3);
+      animation: snowFall linear infinite;
+    }
+    @keyframes snowFall {
+      0% { transform: translateY(-10px) translateX(0); }
+      100% { transform: translateY(110vh) translateX(24px); }
+    }
+
+    .crew {
+      position: absolute;
+      z-index: 1;
+      top: 34%;
+      left: -60px;
+      color: #a1a1aa;
+      opacity: 0.2;
+      pointer-events: none;
+      animation: drift 26s linear infinite;
+    }
+    .crew .icon { width: 34px; height: 34px; }
+    @keyframes drift {
+      from { left: -60px; top: 34%; }
+      to { left: calc(100% + 60px); top: 27%; }
+    }
+
+    /* ── Стартовая ─────────────────────────────────────────────────────── */
+    .start {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      overflow: auto;
+      padding: 30px 28px;
+      scrollbar-width: none;
+    }
+    .start::-webkit-scrollbar { display: none; }
+    .start-inner {
+      margin: auto;
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+    body.corner-widgets .start { padding-bottom: 122px; }
+    body.search-top .start { align-items: flex-start; padding-top: 58px; }
+    body.search-top .start-inner { margin: 0 auto; }
+    body.search-top .search-area { order: -1; }
+    body.no-tile-labels .tile-label { display: none !important; }
+
+    .clock-widget { text-align: center; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45); }
+    .clock-time { color: #fff; font-size: 52px; font-weight: 600; line-height: 1; letter-spacing: -0.045em; }
+    .clock-date { margin-top: 7px; color: rgba(255, 255, 255, 0.68); font-size: 12px; }
+
+    .search-area { display: none; position: relative; width: min(560px, 100%); }
+    body.search-open .search-area { display: block; animation: pop .16s ease; }
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 6px 0 13px;
+      border: 1px solid var(--edge);
+      border-radius: var(--addr-radius);
+      background: rgba(18, 18, 21, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: border-color .2s ease, box-shadow .2s ease, border-radius .25s ease;
+    }
+    .search:focus-within { border-color: rgba(59, 130, 246, 0.55); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
+    .search-ic { width: 15px; height: 15px; color: var(--dim); }
+    .search select {
+      max-width: 120px;
+      padding: 4px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 11px;
+      outline: none;
+      cursor: pointer;
+    }
+    .search select option { background: #17171b; color: #e4e4e7; }
+    .search input {
+      flex: 1;
+      min-width: 0;
+      padding: 0 4px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      user-select: text;
+    }
+    .search input::placeholder { color: var(--faint); }
+    .go {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: var(--tile-radius);
+      background: var(--accent);
+      color: #fff;
+      transition: filter var(--fast), border-radius .25s ease, background var(--fast);
+    }
+    .go .icon { width: 15px; height: 15px; }
+    .go:hover { filter: brightness(1.1); }
+
+    .search-history {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      z-index: 8;
+      max-height: 260px;
+      overflow: auto;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      animation: pop .14s ease;
+    }
     .search-history.hidden { display: none; }
-    .sh-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 7px; cursor: pointer; }
-    .sh-item:hover { background: rgba(124, 108, 255, .2); }
-    .sh-icon { font-size: 13px; }
+    .sh-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      color: #d4d4d8;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .sh-item:hover { background: rgba(255, 255, 255, 0.06); }
+    .sh-icon { display: grid; place-items: center; color: var(--dim); }
+    .sh-icon .icon { width: 13px; height: 13px; }
     .sh-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .sh-del { width: 20px; height: 20px; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; }
-    .sh-del:hover { background: rgba(255, 100, 112, .18); color: #ff9aa3; }
+    .sh-del {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--dim);
+    }
+    .sh-del .icon { width: 11px; height: 11px; }
+    .sh-del:hover { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
     @keyframes pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-    .go { width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 17px; }
-    .go:hover { filter: brightness(1.12); }
-    .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 13px; width: min(650px, 92%); margin-top: 6px; }
-    .tile { position: relative; width: 104px; padding: 16px 8px 12px; border: 1px solid var(--edge); border-radius: 13px; background: var(--panel); color: var(--text); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
-    .tile:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .24); }
-    .tile-icon { width: var(--tile-icon-size, 46px); height: var(--tile-icon-size, 46px); border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
-    .tile-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); }
-    .tile-del { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: rgba(10, 12, 20, .9); color: #c9d0e2; opacity: .65; transition: opacity .12s ease; z-index: 2; }
-    .tile:hover .tile-del { opacity: 1; }
-    .tile-del:hover { background: #e05261; color: #fff; }
-    .tile-add .tile-icon { border: 1px dashed var(--muted); background: transparent; color: var(--muted); font-size: 24px; font-weight: 400; }
-    .clock { position: absolute; left: 28px; bottom: 24px; z-index: 3; }
-    .clock-time { font-size: clamp(26px, 3.4vw, 42px); font-weight: 700; letter-spacing: 3px; }
-    .clock-date { margin-top: 4px; color: var(--muted); font-size: 12px; }
-    .newyear { position: absolute; right: 28px; bottom: 24px; z-index: 3; padding: 9px 14px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; background: rgba(22, 26, 36, .78); color: #d8e2f6; font-size: 12px; backdrop-filter: blur(8px); }
-    .newyear span { color: #ffd166; font-weight: 700; }
-    .top-link { position: absolute; right: 24px; top: 20px; z-index: 4; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 9px; background: rgba(22, 26, 36, .8); color: var(--muted); }
-    .top-link:hover { color: #fff; }
-    .settings { position: absolute; inset: 0; z-index: 10; display: flex; background: #0f1117; }
-    .settings-nav { width: 240px; flex-shrink: 0; padding: 22px 12px; border-right: 1px solid var(--edge); background: #12151e; display: flex; flex-direction: column; gap: 4px; }
-    .settings-nav h1 { margin: 0 0 18px 10px; font-size: 13px; letter-spacing: 2px; }
-    .settings-nav button { padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: left; }
-    .settings-nav button:hover, .settings-nav button.active { background: rgba(124, 108, 255, .2); color: #fff; }
-    .settings-main { flex: 1; min-width: 0; overflow: auto; padding: 28px 38px; }
-    .section { display: none; max-width: 700px; }
+
+    .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+    .tile {
+      position: relative;
+      width: var(--tile-w);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 6px 10px;
+      border: 1px solid var(--edge);
+      border-radius: var(--tile-radius);
+      background: rgba(18, 18, 21, 0.56);
+      color: #e4e4e7;
+      font-size: 10.5px;
+      text-decoration: none;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease, border-color .18s ease, border-radius .25s ease;
+    }
+    .tile:hover { background: rgba(18, 18, 21, 0.8); border-color: rgba(255, 255, 255, 0.18); transform: translateY(-2px); }
+    .tile-icon {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--tile-color, #93c5fd);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .tile-icon .icon { width: 15px; height: 15px; }
+    .tile-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e4e4e7; }
+    .tile-del {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: #17171b;
+      color: var(--muted);
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity .14s ease, background .14s ease, color .14s ease, transform .14s ease;
+      z-index: 2;
+    }
+    .tile:hover .tile-del, .tile-del:focus-visible { opacity: 1; transform: none; }
+    .tile-del .icon { width: 10px; height: 10px; }
+    .tile-del:hover { background: #ef4444; border-color: transparent; color: #fff; }
+    .tile-add .tile-icon { background: transparent; border: 1px dashed rgba(255, 255, 255, 0.22); color: var(--muted); }
+    .tile-add .tile-label { color: var(--muted); }
+
+    /* ── Угловые виджеты ───────────────────────────────────────────────── */
+    .mini-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      color: #f4f4f5;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .mini-head span:last-child { color: var(--dim); font-weight: 400; font-size: 9px; }
+    .notes-widget, .ram-widget {
+      position: absolute;
+      z-index: 3;
+      width: 190px;
+      padding: 11px 12px;
+      border: 1px solid var(--edge);
+      border-radius: 11px;
+      background: rgba(13, 13, 16, 0.7);
+      color: #d4d4d8;
+      font-size: 10.5px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      animation: pop .2s ease;
+    }
+    .notes-widget { left: 16px; bottom: 16px; }
+    .ram-widget { right: 16px; bottom: 16px; width: 156px; }
+    .nw-area {
+      width: 100%;
+      min-height: 76px;
+      max-height: 160px;
+      resize: vertical;
+      padding: 8px 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      color: var(--text);
+      font-size: 11px;
+      line-height: 1.5;
+      outline: none;
+      user-select: text;
+    }
+    .nw-area::placeholder { color: var(--faint); }
+    .nw-area:focus { border-color: rgba(59, 130, 246, 0.5); }
+    .ram-text { color: var(--muted); line-height: 1.4; }
+    .ram-text b { color: #f4f4f5; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .mini-line { height: 4px; margin-top: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    .mini-line i { display: block; width: 42%; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
+
+    /* ── Верхние кнопки ────────────────────────────────────────────────── */
+    .top-actions { position: absolute; top: 16px; right: 16px; z-index: 5; display: flex; align-items: center; gap: 8px; }
+    .newyear {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(13, 13, 16, 0.6);
+      color: var(--muted);
+      font-size: 10.5px;
+      white-space: nowrap;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .newyear span { color: #fde68a; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(13, 13, 16, 0.6);
+      color: var(--muted);
+      font-size: 11px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: color var(--fast), border-color var(--fast), background var(--fast);
+    }
+    .top-link .icon { width: 14px; height: 14px; }
+    .top-link.icon-only { padding: 7px 8px; }
+    .top-link:hover { color: #fff; border-color: var(--line-strong); background: rgba(23, 23, 27, 0.8); }
+
+    /* ── Настройки внутри стартовой ────────────────────────────────────── */
+    .settings { position: absolute; inset: 0; z-index: 10; display: flex; background: var(--bg); text-align: left; }
+    .settings-nav {
+      width: 236px;
+      flex-shrink: 0;
+      padding: 18px 10px;
+      border-right: 1px solid var(--line);
+      background: #0d0d10;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .settings-nav h1 { margin: 4px 10px 16px; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; color: #e4e4e7; }
+    .settings-nav button {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 11px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: left;
+    }
+    .settings-nav button:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .settings-nav button.active { background: rgba(59, 130, 246, 0.12); color: #bfdbfe; }
+    .settings-nav button#backToNewtab { margin-top: auto; color: var(--dim); }
+    .settings-nav button#backToNewtab:hover { color: #fff; }
+    .settings-nav button .icon { width: 14px; height: 14px; }
+    .settings-main { flex: 1; min-width: 0; overflow: auto; padding: 28px 36px; }
+    .section { display: none; max-width: 680px; }
     .section.active { display: block; }
-    .section h2 { margin: 0 0 6px; font-size: 18px; }
-    .desc { margin: 0 0 22px; color: var(--muted); }
-    .card { padding: 18px 20px; border: 1px solid var(--edge); border-radius: 12px; background: #161a24; margin-bottom: 16px; }
-    .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--edge); }
-    .row:first-child { padding-top: 0; }
-    .row:last-child { padding-bottom: 0; border-bottom: 0; }
-    .row b { font-weight: 600; }
+    .section h2 { margin: 0 0 6px; font-size: 18px; font-weight: 650; letter-spacing: -0.015em; }
+    .desc { margin: 0 0 20px; color: var(--muted); font-size: 12.5px; }
+    .card { padding: 4px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-bottom: 14px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .row:last-child { border-bottom: 0; }
+    .row > div:first-child { min-width: 0; }
+    .row b { font-weight: 550; font-size: 12.5px; color: #e4e4e7; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    .hint { margin-top: 4px; color: var(--muted); font-size: 12px; }
-    .row select, .row input[type=text] { padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; background: #10131c; min-width: 220px; }
-    .swatches { display: flex; gap: 9px; }
-    .swatch { width: 38px; height: 38px; border: 2px solid transparent; border-radius: 10px; }
-    .swatch.active { border-color: #fff; }
-    .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
-    .toggle input { opacity: 0; width: 0; height: 0; }
-    .toggle span { position: absolute; inset: 0; border-radius: 999px; background: #2c3346; cursor: pointer; transition: .18s; }
-    .toggle span::before { content: ''; position: absolute; left: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%; background: #9aa3be; transition: .18s; }
-    .toggle input:checked + span { background: rgba(124, 108, 255, .45); }
-    .toggle input:checked + span::before { transform: translateX(20px); background: #fff; }
-    .btn { padding: 9px 14px; border: 1px solid var(--edge); border-radius: 8px; background: transparent; }
-    .btn.primary { border: 0; background: var(--accent); color: #fff; }
-    .btn.danger { border-color: rgba(255, 100, 112, .45); color: #ff9aa3; background: rgba(255, 100, 112, .08); }
-    .mono { font-family: Consolas, 'Courier New', monospace; font-size: 12px; word-break: break-all; }
-    .stat { margin-top: 7px; color: var(--muted); }
-    .stat strong { color: var(--text); }
-    #modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(6, 8, 13, .62); backdrop-filter: blur(5px); }
-    .modal-card { width: min(420px, 92vw); padding: 20px; border: 1px solid var(--edge); border-radius: 15px; background: #171c28; box-shadow: 0 22px 60px rgba(0, 0, 0, .5); }
-    .modal-card h3 { margin: 0 0 14px; font-size: 15px; }
-    .modal-card label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 12px; }
-    .modal-card input { width: 100%; margin-bottom: 12px; padding: 10px 11px; border: 1px solid var(--edge); border-radius: 9px; background: #10131c; outline: none; user-select: text; }
-    .modal-card input:focus { border-color: var(--accent); }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-    .modal-err { min-height: 16px; color: #ff8b95; font-size: 11px; }
+    .hint { margin-top: 3px; color: var(--dim); font-size: 11px; line-height: 1.45; }
+    .row select, .row input[type=text] {
+      min-width: 200px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0d0d10;
+      color: #e4e4e7;
+      font-size: 12px;
+      outline: none;
+    }
+    .row select:focus, .row input[type=text]:focus { border-color: rgba(59, 130, 246, 0.55); }
+    .toggle { position: relative; width: 34px; height: 19px; flex-shrink: 0; }
+    .toggle input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .toggle span {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #27272a;
+      cursor: pointer;
+      transition: background .18s ease, border-color .18s ease;
+    }
+    .toggle span::after {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #a1a1aa;
+      transition: transform .18s ease, background .18s ease;
+    }
+    .toggle input:checked + span { background: var(--accent); border-color: rgba(59, 130, 246, 0.7); }
+    .toggle input:checked + span::after { transform: translateX(15px); background: #fff; }
+    .toggle input:focus-visible + span { outline: 2px solid rgba(59, 130, 246, 0.55); outline-offset: 2px; }
+    .btn { padding: 8px 13px; border: 1px solid var(--line); border-radius: 8px; background: #151518; color: #e4e4e7; font-size: 12px; }
+    .btn:hover { border-color: var(--line-strong); background: #1b1b20; }
+    .btn.primary { border-color: rgba(59, 130, 246, 0.55); background: var(--accent); color: #fff; }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.danger { border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; background: rgba(239, 68, 68, 0.07); }
+    .btn.danger:hover { background: rgba(239, 68, 68, 0.14); }
+    .mono { font-family: Consolas, 'Courier New', monospace; font-size: 11px; word-break: break-all; }
+    .stat { margin-top: 0; padding: 12px 0; color: var(--muted); font-size: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .stat:last-child { border-bottom: 0; }
+    .stat strong { color: #e4e4e7; font-weight: 550; }
+
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 9, 11, 0.66);
+      backdrop-filter: blur(5px);
+    }
+    .modal-card {
+      width: min(420px, 92vw);
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: left;
+    }
+    .modal-card h3 { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
+    .modal-card label { display: block; margin: 0 0 6px; color: var(--muted); font-size: 11.5px; }
+    .modal-card input {
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0d0d10;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+      user-select: text;
+    }
+    .modal-card input:focus { border-color: rgba(59, 130, 246, 0.55); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .modal-err { min-height: 16px; color: #fca5a5; font-size: 11px; }
 
     /* Стартовая страница и звёзды скрыты, пока активен обычный сайт. */
     html.skeld-site-active #newtabShell,
+    html.skeld-site-active .scene,
     html.skeld-site-active .stars,
     html.skeld-site-active #starsLayer,
     html.skeld-site-active .star,
@@ -132,171 +578,120 @@
     html.skeld-site-active canvas#starCanvas,
     html.skeld-site-active .crew { display: none !important; }
 
-    /* Notes widget */
-    .notes-widget {
-      position: absolute; right: 28px; bottom: 68px; z-index: 4;
-      width: min(280px, calc(100vw - 56px));
-      padding: 12px;
-      border: 1px solid var(--edge); border-radius: 14px;
-      background: rgba(22,26,36,0.78);
-      backdrop-filter: blur(10px);
+    body.compact-ui .start-inner { gap: 16px; }
+    body.compact-ui .clock-time { font-size: 44px; }
+    body.compact-ui .tile { padding: 8px 5px 8px; gap: 5px; }
+    body.lite-ui * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    body.no-animations *, body.no-animations *::before, body.no-animations *::after {
+      animation: none !important;
+      transition: none !important;
     }
-    .nw-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-    .nw-title { font-size: 12px; font-weight: 600; color: #e8ecf6; }
-    .nw-status { font-size: 10px; color: var(--muted); }
-    .nw-area {
-      width: 100%; min-height: 92px; max-height: 180px; resize: vertical;
-      padding: 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
-      background: rgba(0,0,0,0.2); color: var(--text); font-size: 12px; line-height: 1.55;
-      outline: none; user-select: text;
-    }
-    .nw-area:focus { border-color: rgba(124,108,255,0.55); }
-
-    /* RAM widget */
-    .ram-widget {
-      position: absolute; left: 28px; bottom: 92px; z-index: 4;
-      display: inline-flex; align-items: center; gap: 12px;
-      padding: 10px 14px;
-      border: 1px solid var(--edge); border-radius: 12px;
-      background: rgba(22,26,36,0.78); backdrop-filter: blur(10px);
-    }
-    .rw-icon {
-      width: 34px; height: 34px; border-radius: 9px;
-      display: grid; place-items: center;
-      background: rgba(124,108,255,0.16); color: #cfc8ff;
-    }
-    .rw-icon svg { width: 18px; height: 18px; }
-    .rw-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
-    .rw-value { font-size: 13px; color: #eef1f8; font-weight: 600; }
-    .rw-value span { color: #9ee7c0; font-variant-numeric: tabular-nums; }
-
-    /* Snow effect */
-    .snowflake {
-      position: absolute; top: -10px; border-radius: 50%;
-      background: rgba(255,255,255,0.9);
-      box-shadow: 0 0 6px rgba(255,255,255,0.35);
-      animation: snowFall linear infinite;
-    }
-    @keyframes snowFall {
-      0% { transform: translateY(-10px) translateX(0); }
-      100% { transform: translateY(110vh) translateX(24px); }
-    }
-
-    /* Contour shapes */
-    body[data-contour="soft"] .search { border-radius: 16px; }
-    body[data-contour="soft"] .tile { border-radius: 16px; }
-    body[data-contour="soft"] .tile-icon { border-radius: 14px; }
-    body[data-contour="square"] .search { border-radius: 4px; }
-    body[data-contour="square"] .tile { border-radius: 4px; }
-    body[data-contour="square"] .tile-icon { border-radius: 4px; }
-    body[data-contour="capsule"] .search { border-radius: 999px; }
-    body[data-contour="capsule"] .tile { border-radius: 24px; }
-    body[data-contour="capsule"] .tile-icon { border-radius: 999px; }
-    body[data-contour="cut"] .search, body[data-contour="cut"] .tile { border-radius: 0; clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
-    body[data-contour="cut"] .tile-icon { border-radius: 0; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-    body[data-contour="blade"] .search, body[data-contour="blade"] .tile { border-radius: 0; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
-    body[data-contour="blade"] .tile-icon { border-radius: 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
-    body[data-contour="leaf"] .search { border-radius: 24px 6px 24px 6px; }
-    body[data-contour="leaf"] .tile { border-radius: 22px 6px 22px 6px; }
-    body[data-contour="leaf"] .tile-icon { border-radius: 16px 4px 16px 4px; }
-    body[data-contour="arch"] .search { border-radius: 22px 22px 8px 8px; }
-    body[data-contour="arch"] .tile { border-radius: 20px 20px 8px 8px; }
-    body[data-contour="arch"] .tile-icon { border-radius: 14px 14px 6px 6px; }
-    body[data-contour="ticket"] .search, body[data-contour="ticket"] .tile { border-radius: 10px; }
-    body[data-contour="ticket"] .tile-icon { border-radius: 10px; }
-    body[data-contour="chip"] .search, body[data-contour="chip"] .tile { border-radius: 4px; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
-    body[data-contour="chip"] .tile-icon { border-radius: 4px; clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
-    body[data-contour="orbit"] .search { border-radius: 999px; }
-    body[data-contour="orbit"] .tile { border-radius: 28px; }
-    body[data-contour="orbit"] .tile-icon { border-radius: 999px; }
-    body[data-contour="shield"] .search { border-radius: 14px 14px 22px 22px; }
-    body[data-contour="shield"] .tile { border-radius: 12px 12px 22px 22px; clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%); padding-bottom: 18px; }
-    body[data-contour="shield"] .tile-icon { border-radius: 10px 10px 16px 16px; }
-    body[data-contour="facet"] .search, body[data-contour="facet"] .tile { border-radius: 0; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); }
-    body[data-contour="facet"] .tile-icon { border-radius: 0; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
-
-    /* contour intensity */
-    body[data-contour-intensity="thin"] .search { box-shadow: 0 0 0 1px rgba(124,108,255,0.18); }
-    body[data-contour-intensity="neon"] .search { box-shadow: 0 0 0 1px rgba(124,108,255,0.55), 0 0 24px rgba(124,108,255,0.22); }
-    body[data-contour-intensity="thin"] .tile:hover { box-shadow: 0 0 0 1px rgba(124,108,255,0.18); }
-    body[data-contour-intensity="neon"] .tile:hover { box-shadow: 0 0 0 1px rgba(124,108,255,0.5), 0 0 22px rgba(124,108,255,0.18); }
-
-    .search-top .content { justify-content: flex-start; padding-top: 110px; }
-    body.compact-ui .tile { width: 96px; padding: 12px 6px 10px; }
-    body.compact-ui .brand { letter-spacing: 5px; }
-    body.lite-ui * { backdrop-filter: none !important; }
-    body.no-animations *, body.no-animations *::before, body.no-animations *::after { animation: none !important; transition: none !important; }
 
     @media (max-width: 700px) {
-      .notes-widget { right: 14px; left: 14px; width: auto; bottom: 120px; }
-      .ram-widget { left: 14px; bottom: 74px; }
+      .start { padding: 22px 16px; }
+      .clock-time { font-size: 42px; }
+      .notes-widget { left: 12px; bottom: 12px; width: 164px; }
+      .ram-widget { right: 12px; bottom: 12px; width: 144px; }
+      .settings-nav { width: 190px; }
+      .settings-main { padding: 22px 20px; }
+      .row { flex-wrap: wrap; }
     }
   </style>
 </head>
-<body>
-  <div class="shell" id="newtabShell">
-    <div class="bg"></div>
-    <div class="nebula a"></div>
-    <div class="nebula b"></div>
-    <div class="stars" id="starsLayer"></div>
-    <div class="crew" id="crewFloat">&#9784;</div>
-    <button class="top-link" id="openSettings">&#9881; Настройки</button>
+<body data-contour="rounded">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 3 4.5 7.5v9L12 21l7.5-4.5v-9z"/><path d="M12 8v8"/><path d="m8.5 10 3.5 2 3.5-2"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 5-3 14"/></symbol>
+      <symbol id="i-message" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 3V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-9.5 18-2.5-7.5L3 11z"/><path d="M21 3 9 13.5"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18c-3-3-3-15 0-18z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 12h3"/><path d="M11 12h9"/><circle cx="9" cy="12" r="2"/><path d="M4 17h8"/><path d="M16 17h4"/><circle cx="14" cy="17" r="2"/></symbol>
+    </defs>
+  </svg>
 
-    <div class="content">
-      <div class="brand">SKELD<span>BROWSER</span></div>
-      <div class="search-area">
-        <div class="search">
-          <select id="engineSelect" title="Поисковик">
-            <option value="yandex">Яндекс</option>
-            <option value="google">Google</option>
-            <option value="duckduckgo">DuckDuckGo</option>
-            <option value="bing">Bing</option>
-            <option value="youtube">YouTube Поиск</option>
-          </select>
-          <input id="searchInput" type="text" spellcheck="false" autocomplete="off" placeholder="Поиск или адрес сайта">
-          <button class="go" id="searchGo" title="Найти">&#8594;</button>
-        </div>
-        <div class="search-history hidden" id="searchHistory"></div>
-      </div>
-      <div class="tiles" id="tilesRow"></div>
+  <div class="shell" id="newtabShell">
+    <div class="scene" aria-hidden="true">
+      <div class="scene-sky"></div>
+      <div class="scene-stars" id="starsLayer"></div>
+      <div class="scene-orb"></div>
+      <svg class="scene-landscape" viewBox="0 0 900 600" preserveAspectRatio="xMidYMax slice">
+        <path d="M0 470 L120 360 L230 430 L360 300 L470 410 L610 330 L760 440 L900 350 L900 600 L0 600 Z" fill="var(--hill-3)"/>
+        <path d="M0 520 L150 420 L280 490 L420 380 L560 480 L720 400 L900 500 L900 600 L0 600 Z" fill="var(--hill-2)"/>
+        <path d="M0 560 L180 490 L340 540 L520 470 L700 540 L900 480 L900 600 L0 600 Z" fill="var(--hill-1)"/>
+      </svg>
+      <div class="scene-overlay"></div>
     </div>
 
-        <div class="clock" id="clock">
-      <div class="clock-time" id="clockTime">00:00</div>
-      <div class="clock-date" id="clockDate"></div>
+    <div class="crew" id="crewFloat" aria-hidden="true"><svg class="icon"><use href="#i-mark"/></svg></div>
+
+    <div class="top-actions">
+      <div class="newyear hidden" id="newyearPanel">До Нового года <span id="newyearDays">…</span> дн.</div>
+      <button class="top-link icon-only" id="openSearch" type="button" title="Поиск на стартовой" aria-label="Поиск на стартовой">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      </button>
+      <button class="top-link" id="openSettings" type="button" title="Настройки стартовой">
+        <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>
+        <span>Настройки</span>
+      </button>
+    </div>
+
+    <div class="start" id="startView">
+      <div class="start-inner">
+        <div class="clock-widget" id="clock">
+          <div class="clock-time" id="clockTime">00:00</div>
+          <div class="clock-date" id="clockDate"></div>
+        </div>
+
+        <div class="search-area">
+          <div class="search">
+            <svg class="icon search-ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <select id="engineSelect" title="Поисковик" aria-label="Поисковик">
+              <option value="yandex">Яндекс</option>
+              <option value="google">Google</option>
+              <option value="duckduckgo">DuckDuckGo</option>
+              <option value="bing">Bing</option>
+              <option value="youtube">YouTube Поиск</option>
+            </select>
+            <input id="searchInput" type="text" spellcheck="false" autocomplete="off" placeholder="Поиск или адрес сайта" aria-label="Поиск или адрес сайта">
+            <button class="go" id="searchGo" type="button" title="Найти" aria-label="Найти"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="search-history hidden" id="searchHistory"></div>
+        </div>
+
+        <div class="tiles" id="tilesRow"></div>
+      </div>
     </div>
 
     <div class="notes-widget hidden" id="notesWidget">
-      <div class="nw-head">
-        <span class="nw-title">Заметки</span>
-        <span class="nw-status" id="nwStatus">локально</span>
-      </div>
+      <div class="mini-head"><span>Заметки</span><span id="nwStatus">локально</span></div>
       <textarea class="nw-area" id="nwArea" placeholder="Ваши заметки..." spellcheck="false"></textarea>
     </div>
 
     <div class="ram-widget hidden" id="ramWidget">
-      <div class="rw-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
-      </div>
-      <div class="rw-text">
-        <div class="rw-label">Экономия ОЗУ</div>
-        <div class="rw-value"><span id="ramSavedValue">0</span> МБ памяти</div>
-      </div>
+      <div class="mini-head"><span>Сон вкладок</span><span id="ramModeLabel">Стандарт</span></div>
+      <div class="ram-text">Освобождено <b><span id="ramSavedValue">0</span> МБ</b></div>
+      <div class="mini-line"><i id="ramBar"></i></div>
     </div>
-
-    <div class="newyear hidden" id="newyearPanel">До Нового года <span id="newyearDays">...</span> дн.</div>
   </div>
 
   <div class="settings" id="settingsShell" style="display:none">
     <nav class="settings-nav">
-      <h1>Настройки</h1>
-      <button class="active" data-section="general">Основные и поиск</button>
-      <button data-section="homepage">Главная страница</button>
-      <button data-section="appearance">Внешний вид</button>
-      <button data-section="privacy">Приватность</button>
-      <button data-section="downloads">Загрузки</button>
-      <button data-section="about">О браузере</button>
-      <button id="backToNewtab">&larr; К новой вкладке</button>
+      <h1>SKELD BROWSER</h1>
+      <button class="active" type="button" data-section="general">Основные и поиск</button>
+      <button type="button" data-section="homepage">Главная страница</button>
+      <button type="button" data-section="appearance">Внешний вид</button>
+      <button type="button" data-section="privacy">Приватность</button>
+      <button type="button" data-section="downloads">Загрузки</button>
+      <button type="button" data-section="about">О браузере</button>
+      <button type="button" id="backToNewtab"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>К новой вкладке</span></button>
     </nav>
     <main class="settings-main">
       <section class="section active" id="sec-general">
@@ -320,14 +715,14 @@
 
       <section class="section" id="sec-homepage">
         <h2>Главная страница</h2>
-        <p class="desc">Всё, что показывать на стартовой странице, — без перезапуска.</p>
+        <p class="desc">Всё, что показывать на стартовой, — без перезапуска.</p>
         <div class="card">
           <div class="row">
             <div><b>Поиск на главной</b><div class="hint">Тот же выбор, что и в адресной строке</div></div>
             <div><select id="setHomeEngine"><option value="yandex">Яндекс</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube Поиск</option></select></div>
           </div>
           <div class="row">
-            <div><b>Часы</b><div class="hint">Время и дата внизу слева</div></div>
+            <div><b>Часы</b><div class="hint">Время и дата по центру стартовой</div></div>
             <label class="toggle"><input type="checkbox" id="setShowClock" checked><span></span></label>
           </div>
           <div class="row">
@@ -335,18 +730,18 @@
             <label class="toggle"><input type="checkbox" id="setHomeStars" checked><span></span></label>
           </div>
           <div class="row">
-            <div><b>Быстрые закладки</b><div class="hint">Плитки сайтов под строкой поиска</div></div>
+            <div><b>Быстрые ссылки</b><div class="hint">Плитки сайтов под строкой поиска</div></div>
             <label class="toggle"><input type="checkbox" id="setShowTiles" checked><span></span></label>
           </div>
           <div class="row">
-            <div><b>Новогодний счётчик</b><div class="hint">Панель «До Нового года» внизу справа</div></div>
+            <div><b>Новогодний счётчик</b><div class="hint">Пилюля «До Нового года» в правом верхнем углу</div></div>
             <label class="toggle"><input type="checkbox" id="setShowNewYear" checked><span></span></label>
           </div>
           <div class="row">
             <div><b>Управление ссылками на главной</b><div class="hint">Крестиком можно удалить любую плитку, включая встроенную</div></div>
             <div class="row-actions">
-              <button class="btn" id="goToTiles">К плиткам</button>
-              <button class="btn" id="resetTiles">Вернуть стандартные</button>
+              <button class="btn" type="button" id="goToTiles">К плиткам</button>
+              <button class="btn" type="button" id="resetTiles">Вернуть стандартные</button>
             </div>
           </div>
         </div>
@@ -354,19 +749,10 @@
 
       <section class="section" id="sec-appearance">
         <h2>Внешний вид</h2>
-        <p class="desc">Акцент и оформление стартовой страницы.</p>
+        <p class="desc">Темы, обои, контуры и виджеты настраиваются в панели «Оформление» на панели инструментов браузера.</p>
         <div class="card">
           <div class="row">
-            <div><b>Акцентный цвет</b><div class="hint">Применяется к кнопкам и подсветке</div></div>
-            <div class="swatches" id="accentGrid">
-              <button class="swatch" data-accent="indigo" style="background:#7c6cff" title="Фиолетовый"></button>
-              <button class="swatch" data-accent="cyan" style="background:#4aa8ff" title="Голубой"></button>
-              <button class="swatch" data-accent="red" style="background:#ff6470" title="Красный"></button>
-              <button class="swatch" data-accent="green" style="background:#5ce6a8" title="Зелёный"></button>
-            </div>
-          </div>
-          <div class="row">
-            <div><b>Анимация космоса</b><div class="hint">Звёзды и летящий значок</div></div>
+            <div><b>Анимация фона</b><div class="hint">Звёзды и падающий снег на стартовой странице</div></div>
             <label class="toggle"><input type="checkbox" id="setSpaceAnim" checked><span></span></label>
           </div>
           <div class="row">
@@ -386,7 +772,7 @@
           </div>
           <div class="row">
             <div><b>Очистить данные браузера</b><div class="hint">Кэш, cookies и локальные данные сайтов</div></div>
-            <button class="btn danger" id="clearData">Очистить данные</button>
+            <button class="btn danger" type="button" id="clearData">Очистить данные</button>
           </div>
         </div>
       </section>
@@ -396,13 +782,13 @@
         <div class="card">
           <div class="row">
             <div><b>Папка загрузок</b><div class="hint mono" id="downloadsPath"></div></div>
-            <button class="btn" id="changeDownloads">Изменить папку</button>
+            <button class="btn" type="button" id="changeDownloads">Изменить папку</button>
           </div>
         </div>
       </section>
 
       <section class="section" id="sec-about">
-        <h2>O Skeld Browser</h2>
+        <h2>О Skeld Browser</h2>
         <div class="card">
           <div class="stat"><strong>Браузер:</strong> <span id="aboutApp">Skeld Browser</span></div>
           <div class="stat"><strong>Chromium:</strong> <span id="aboutChrome"></span></div>
@@ -421,8 +807,8 @@
       <input id="tileLabel" type="text" placeholder="Мой сайт">
       <div class="modal-err" id="tileErr"></div>
       <div class="modal-actions">
-        <button class="btn" id="tileCancel">Отмена</button>
-        <button class="btn primary" id="tileSave">Добавить</button>
+        <button class="btn" type="button" id="tileCancel">Отмена</button>
+        <button class="btn primary" type="button" id="tileSave">Добавить</button>
       </div>
     </div>
   </div>

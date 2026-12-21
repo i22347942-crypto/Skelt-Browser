@@ -350,7 +350,7 @@ function createWindow() {
     height: 900,
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: '#0f1117',
+    backgroundColor: '#09090b',
     title: 'Skeld Browser',
     icon: path.join(__dirname, 'build', 'uninstallerIcon.ico'),
     autoHideMenuBar: true,
@@ -582,7 +582,9 @@ ipcMain.handle('downloads:clear', async () => {
 });
 
 function broadcastPrefs(prefs) {
-  lastPrefs = prefs || null;
+  if (prefs && typeof prefs === 'object') {
+    lastPrefs = Object.assign({}, lastPrefs || {}, prefs);
+  }
   webContents.getAllWebContents().forEach((wc) => {
     if (!wc || wc.isDestroyed() || wc.getType() === 'devtools') return;
     try { wc.send('prefs:changed', lastPrefs); } catch (e) {}
